@@ -10,7 +10,7 @@ The competition data is not stored in this repo (it's too large, and Kaggle's ru
 
    ```bash
    kaggle competitions download -c nfl-big-data-bowl-2027
-   unzip nfl-big-data-bowl-2027.zip -d data/
+   unzip nfl-big-data-bowl-2027.zip -d nfl-big-data-bowl-2027/
    ```
 
-`data/`, `*.zip` and `*.csv` are gitignored, so nothing you download will be committed by accident.
+`nfl-big-data-bowl-2027/`, `data/`, `*.zip` and `*.csv` are gitignored, so nothing you download will be committed by accident.

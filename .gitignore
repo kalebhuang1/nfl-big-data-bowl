@@ -1,6 +1,7 @@
 # Competition data (download from Kaggle, do not commit)
 *.zip
 data/
+nfl-big-data-bowl-2027/
 *.csv
 *.parquet
 
