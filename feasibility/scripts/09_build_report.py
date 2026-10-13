@@ -5,13 +5,15 @@ INTRO = """# Feasibility report: Combine hoop bend → game bend → pressure
 
 NFL Big Data Bowl 2027. Data: the 9 competition CSVs in `nfl-big-data-bowl-2027/` (untouched). Every number below is
 produced by `feasibility/scripts/` (run `00_cache.py` first, which streams the CSVs into typed parquet in `cache/`,
-then `01`–`08`, then `09_build_report.py`). No models are fitted.
+then `01`–`08` and `10`–`13`, then `09_build_report.py`). No models are fitted.
 
-**Contents:** 1 Schema · 2 Combine drill coverage · 3 Hoop geometry · 4 Game pass-rush snaps · 5 Opponent visibility ·
-6 Key table · 7 Example trajectories · 8 Extra: game-bend stability · Summary
+**Contents:** Round 1: 1 Schema · 2 Combine drill coverage · 3 Hoop geometry · 4 Game pass-rush snaps ·
+5 Opponent visibility · 6 Key table · 7 Example trajectories · 8 Extra: game-bend stability · Summary (round 1).
+Round 2: 9 Can each outline metric be measured reliably? (9.1 hoop loops · 9.2 other drills and 40 get-off ·
+9.3 game metrics · 9.4 other outline inputs · 9.5 summary). The outline-by-outline verdicts are in `feasibility/outline_mapping.md`.
 """
 
-SUMMARY = """## Summary (plain language)
+SUMMARY = """## Summary (round 1, plain language)
 
 **Is the hoop → game bend sample big enough? Yes, by count.** 45 DE/OLB have hoop tracking *and* 100+ pass-rush
 snaps, against a target of 25. It stays above 25 under stricter cuts: 36 without preseason, 39 counting only snaps
@@ -72,10 +74,68 @@ analysis is possible on the 36% of DE/OLB snaps where a cohort tackle is on the 
 - Treat the cohort-tackle subsample as a robustness check.
 """
 
+ROUND2_HEAD = """## 9. Round 2: can each outline metric be measured reliably?
+
+Scope is measurability only: coverage (how many players and snaps) and reliability (does a player look the same
+twice). Nothing here relates a combine metric to a game metric, or any metric to pressure.
+
+Conventions for this round:
+- Lateral acceleration = s · |dψ/dt| (heading unwrapped, Savitzky-Golay smoothed), never s²/R.
+- Game data is regular season only; preseason and postseason counts are reported separately.
+- A rush snap is a DE/OLB on a pass play, `lined_up_position == 'EDGE'`, not nullified by penalty.
+- Combine metrics are z-scored within draft year before any correlation.
+
+A reliability of 0.6 or more and a between-player spread of 10% or more of the mean are used as rough "usable" bars.
+"""
+
+ROUND2_SUMMARY = """### 9.5 Round 2 summary
+
+**Measurable and reliable:**
+- **Game get-off.** `player_get_off`, distance at 0.5 s and speed at 0.5 s are available on 88–100% of rush snaps,
+  with split-half reliability 0.97.
+- **Game bend** (p90 lateral acceleration in the turn window) has reliability 0.78, but only on snaps where a turn
+  window exists.
+- **Snap → turn timing** has reliability 0.84 with the loose turn definition.
+
+**Measurable but thin:** the game turn window itself.
+- With the outline's 3 yd/s floor and the 2.5 s cap, a 45°/s turn is found on only 13% of rush snaps. That leaves
+  12 hoop players with 50+ turn snaps (7 with 100+).
+- A 20°/s threshold raises coverage to 43%, giving 25 hoop players with 50+ turn snaps (18 with 100+).
+- Typical rushes rotate at about 15°/s, and pressure arrives at a median 2.8 s, so the 2.5 s cap also removes late
+  turns.
+
+**Not reliable as defined:**
+- **Every hoop loop feature.**
+  - The best is the clockwise loop's p90 lateral acceleration: cw-vs-ccw reliability 0.48 and retest r 0.62, but
+    only 10 players and a 6% spread.
+  - Hoop speed retention shows no reliability at all.
+  - The two loops are different tasks, so cw vs ccw is a weak stand-in for a retest.
+- **Speed retention in games** (0.30–0.74, unstable across definitions).
+- **Heading change after the apex** (≤ 0.08).
+- **Turn start → apex timing** (0.47–0.58).
+- **40-yard get-off** (retest 0.39–0.53 for 42 DE/OLB).
+
+**Measurable but unverified:** the o − dir gap after the apex. It is reliable (0.85) but available on only 5–22%
+of snaps, and every player has a fixed o − dir offset even when running straight.
+
+**Not measurable:**
+- Stopwatch baselines for Link C. Only 6 of the 31 Link B players have both an official 3-cone and an official
+  shuttle time (8 have the 3-cone alone).
+- Ground friction. The competition data has no surface field.
+- Repeatable curved drills other than the hoop. `BACK_PEDAL_AND_REACT` contains real arcs and covers 53 DE/OLB, but
+  each player ran it once.
+- The sample under the new conventions is smaller than in round 1. 33 DE/OLB have 100+ regular-season EDGE rush
+  snaps (31 with hoop tracking), compared with 45 in round 1, which included preseason and all alignments.
+"""
+
 parts = [INTRO]
 for f in ["s1_schema.md", "s2_combine.md", "s3_hoop.md", "s4_snaps.md", "s5_opponent.md", "s6_key_table.md",
           "s7_traj.md", "s8_game_bend.md"]:
     parts.append((OUT / f).read_text())
 parts.append(SUMMARY)
+parts.append(ROUND2_HEAD)
+for f in ["s9a_hoop_loops.md", "s9b_drills.md", "s9c_game.md", "s9d_inputs.md"]:
+    parts.append((OUT / f).read_text())
+parts.append(ROUND2_SUMMARY)
 (FEAS / "report.md").write_text("\n\n".join(parts))
 print(f"wrote {FEAS / 'report.md'}")

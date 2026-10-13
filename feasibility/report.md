@@ -2,10 +2,12 @@
 
 NFL Big Data Bowl 2027. Data: the 9 competition CSVs in `nfl-big-data-bowl-2027/` (untouched). Every number below is
 produced by `feasibility/scripts/` (run `00_cache.py` first, which streams the CSVs into typed parquet in `cache/`,
-then `01`–`08`, then `09_build_report.py`). No models are fitted.
+then `01`–`08` and `10`–`13`, then `09_build_report.py`). No models are fitted.
 
-**Contents:** 1 Schema · 2 Combine drill coverage · 3 Hoop geometry · 4 Game pass-rush snaps · 5 Opponent visibility ·
-6 Key table · 7 Example trajectories · 8 Extra: game-bend stability · Summary
+**Contents:** Round 1: 1 Schema · 2 Combine drill coverage · 3 Hoop geometry · 4 Game pass-rush snaps ·
+5 Opponent visibility · 6 Key table · 7 Example trajectories · 8 Extra: game-bend stability · Summary (round 1).
+Round 2: 9 Can each outline metric be measured reliably? (9.1 hoop loops · 9.2 other drills and 40 get-off ·
+9.3 game metrics · 9.4 other outline inputs · 9.5 summary). The outline-by-outline verdicts are in `feasibility/outline_mapping.md`.
 
 
 ## 1. Schema check
@@ -968,7 +970,7 @@ Not a model — a descriptive check that the game-side metric exists and is stab
 ![game alat](fig8_game_alat.png)
 
 
-## Summary (plain language)
+## Summary (round 1, plain language)
 
 **Is the hoop → game bend sample big enough? Yes, by count.** 45 DE/OLB have hoop tracking *and* 100+ pass-rush
 snaps, against a target of 25. It stays above 25 under stricter cuts: 36 without preseason, 39 counting only snaps
@@ -1027,3 +1029,293 @@ analysis is possible on the 36% of DE/OLB snaps where a cohort tackle is on the 
 - Use the 10 retest players only as a reliability estimate.
 - Correct the hoop → game correlation for attenuation.
 - Treat the cohort-tackle subsample as a robustness check.
+
+
+## 9. Round 2: can each outline metric be measured reliably?
+
+Scope is measurability only: coverage (how many players and snaps) and reliability (does a player look the same
+twice). Nothing here relates a combine metric to a game metric, or any metric to pressure.
+
+Conventions for this round:
+- Lateral acceleration = s · |dψ/dt| (heading unwrapped, Savitzky-Golay smoothed), never s²/R.
+- Game data is regular season only; preseason and postseason counts are reported separately.
+- A rush snap is a DE/OLB on a pass play, `lined_up_position == 'EDGE'`, not nullified by penalty.
+- Combine metrics are z-scored within draft year before any correlation.
+
+A reliability of 0.6 or more and a between-player spread of 10% or more of the mean are used as rough "usable" bars.
+
+
+### 9.1 Hoop reliability from the figure-8
+
+Each attempt was split into its clockwise loop (the right hoop: the longest run of frames turning clockwise faster than 45°/s) and its counter-clockwise loop (the longest counter-clockwise run after the crossover; the short counter-clockwise arc right after the start is not used). Both loops were found in 119 of 119 attempts. Values are averaged over attempts for the 109 players, z-scored within draft year and loop direction, then the clockwise value is correlated with the counter-clockwise value across players. Spearman-Brown steps that up to the reliability of a full attempt (both loops).
+
+Loop shape (medians):
+
+| loop   |   turn_deg |   loop_time |   entry_speed |   min_speed |   share_frames_below_3 |
+|:-------|-----------:|------------:|--------------:|------------:|-----------------------:|
+| ccw    |      95.28 |        1.10 |          4.12 |        3.49 |                   0.00 |
+| cw     |     236.85 |        2.20 |          3.64 |        2.24 |                   0.74 |
+
+
+**The two loops are not the same task.** The clockwise loop is a full turn at low speed; the counter-clockwise loop after the crossover is a shorter, faster arc that feeds the exit sprint (the rest of the left hoop is run while still accelerating from the start). So cw vs ccw is closer to a two-drill comparison than a true split-half, and will understate reliability. The last column adds the attempt-to-attempt retest of the clockwise loop for the players who ran the hoop twice.
+
+**Speed floor:** a median 74% of clockwise-loop frames, including the apex, are below the outline's 3 yd/s floor. With that floor the clockwise p90 can still be computed for 94% of loops, but only from the entry and exit frames, so it no longer describes the turn. The hoop therefore uses a 2 yd/s floor.
+
+Feature definitions: p90_alat = 90th percentile of s·|dψ/dt| over loop frames with s ≥ 2; speed_drop = entry speed − minimum speed; drop_per_100deg = speed_drop per 100° of heading change in the loop; loop_time = loop duration (s).
+
+| feature         |   players |   r_cw_ccw |   spearman_brown | between_sd_pct_mean   |   cw_mean |   ccw_mean | retest_r_cw (n)   | flag               |
+|:----------------|----------:|-----------:|-----------------:|:----------------------|----------:|-----------:|:------------------|:-------------------|
+| p90_alat        |       109 |       0.32 |             0.48 | 6.3%                  |      5.96 |       6.66 | 0.62 (10)         | spread<10% rel<0.6 |
+| mean_speed      |       109 |       0.05 |             0.09 | 5.2%                  |      2.80 |       3.98 | -0.13 (10)        | spread<10% rel<0.6 |
+| speed_drop      |       109 |      -0.09 |            -0.20 | 17.8%                 |      1.41 |       0.64 | -0.10 (10)        | rel<0.6            |
+| drop_per_100deg |       109 |      -0.05 |            -0.10 | 21.5%                 |      0.60 |       0.67 | -0.08 (10)        | rel<0.6            |
+| loop_time       |       109 |       0.25 |             0.40 | 6.4%                  |      2.20 |       1.17 | 0.38 (10)         | spread<10% rel<0.6 |
+| entry_speed     |       109 |       0.32 |             0.49 | 6.1%                  |      3.65 |       4.11 | -0.32 (10)        | spread<10% rel<0.6 |
+
+
+![hoop loop reliability](fig9a_hoop_loop_reliability.png)
+
+
+### 9.2 Other combine drills
+
+**Curved DL/LB drills.** For every attempt, the longest stretch of continuous turning in one direction faster than 45°/s at s ≥ 2 yd/s was found. A drill counts as curved if its median attempt turns at least 90° in one such stretch.
+
+|                                                                    |   attempts |   players |   edge_players |   median_sustained_turn | share_attempts_turn90   | alat_computable   | curved   |
+|:-------------------------------------------------------------------|-----------:|----------:|---------------:|------------------------:|:------------------------|:------------------|:---------|
+| ('SKILL_DRILLS_DL', 'RUN_THE_HOOP_DRILL')                          |        119 |       109 |             62 |                   234.8 | 99.2%                   | 100.0%            | True     |
+| ('SKILL_DRILLS_LB', 'WAVE_DRILL')                                  |          4 |         4 |              4 |                   233.8 | 100.0%                  | 100.0%            | True     |
+| ('SKILL_DRILLS_DL', 'BACK_PEDAL_AND_REACT')                        |         58 |        55 |             53 |                   135.9 | 94.8%                   | 100.0%            | True     |
+| ('SKILL_DRILLS_LB', 'BACK_PEDAL_AND_REACT')                        |          4 |         4 |              4 |                   132.2 | 100.0%                  | 100.0%            | True     |
+| ('SKILL_DRILLS_DL', 'SHORT_ZONE_BREAK_FLAT_WHEEL')                 |         20 |        20 |             20 |                   112.2 | 55.0%                   | 95.0%             | True     |
+| ('SKILL_DRILLS_DL', 'FRONT_START_WAVE_DRILL_AND_LATERAL_REACTION') |        112 |       112 |             62 |                   105.0 | 64.3%                   | 99.1%             | True     |
+| ('SKILL_DRILLS_DL', 'BODY_CONTROL_DRILL')                          |        113 |       111 |             60 |                    83.3 | 36.3%                   | 100.0%            | False    |
+| ('SKILL_DRILLS_DL', 'PASS_RUSH_DRILL')                             |        217 |       114 |             62 |                    61.1 | 6.0%                    | 100.0%            | False    |
+| ('SKILL_DRILLS_DL', 'SHORT_ZONE_BREAKS')                           |        105 |        36 |             34 |                    58.8 | 10.5%                   | 83.8%             | False    |
+| ('SKILL_DRILLS_DL', 'SHORT_ZONE_BREAK_INSIDE')                     |         18 |        18 |             18 |                    56.5 | 44.4%                   | 100.0%            | False    |
+| ('SKILL_DRILLS_LB', 'SHORT_ZONE_BREAKS')                           |         14 |         4 |              4 |                    48.8 | 14.3%                   | 100.0%            | False    |
+| ('SKILL_DRILLS_DL', 'SHORT_ZONE_BREAK_FORWARD')                    |         20 |        20 |             20 |                    48.1 | 0.0%                    | 100.0%            | False    |
+| ('SKILL_DRILLS_DL', 'FOUR_BAG_AGILITY_DRILL')                      |        112 |       112 |             60 |                    40.7 | 33.0%                   | 98.2%             | False    |
+| ('SKILL_DRILLS_LB', 'PASS_RUSH_DRILL')                             |          8 |         4 |              4 |                    40.6 | 0.0%                    | 100.0%            | False    |
+| ('SKILL_DRILLS_DL', 'RUN_AND_CLUB_DRILL')                          |        113 |       112 |             62 |                    34.1 | 0.9%                    | 99.1%             | False    |
+| ('SKILL_DRILLS_LB', 'FOUR_BAG_SHUFFLE_DRILL')                      |          3 |         3 |              3 |                    27.7 | 33.3%                   | 100.0%            | False    |
+| ('SKILL_DRILLS_LB', 'SHUFFLE_SPRINT_AND_COD_DRILL')                |          4 |         4 |              4 |                     9.6 | 0.0%                    | 50.0%             | False    |
+
+
+Curved drills other than the hoop: `BACK_PEDAL_AND_REACT`, `FRONT_START_WAVE_DRILL_AND_LATERAL_REACTION`, `SHORT_ZONE_BREAK_FLAT_WHEEL`, `BACK_PEDAL_AND_REACT`, `WAVE_DRILL`.
+
+![curved drills](fig9b_curved_drills.png)
+
+Visual check of the plots above:
+
+- `BACK_PEDAL_AND_REACT` (DL) is a genuine arc: a U-turn of roughly 3 yd radius at about 4 yd/s, wider and faster than the hoop.
+
+- `SHORT_ZONE_BREAK_FLAT_WHEEL` is a genuine large-radius wheel, but only 20 players ran it.
+
+- `FRONT_START_WAVE_DRILL_AND_LATERAL_REACTION` is mostly sharp direction changes plus a final break, so it is not a bend drill.
+
+- The two LB drills have 4 players each.
+
+Reliability of p90 lateral acceleration within each curved drill. This uses the first two attempts per player, z-scored within draft year. For comparison, the hoop row uses the same whole-attempt definition (turning frames at s ≥ 2 anywhere in the attempt), so it differs from the clockwise-loop value in 9.1.
+
+| drill_type   | drill                                       |   players | draft_years    |   edge_players | attempts/player   |   retest_n |   retest_r |   ICC(1,1) | retest pairs turning same way   |
+|:-------------|:--------------------------------------------|----------:|:---------------|---------------:|:------------------|-----------:|-----------:|-----------:|:--------------------------------|
+| DL           | BACK_PEDAL_AND_REACT                        |        55 | 2023,2024,2025 |             53 | 1:52 · 2:3        |          3 |     nan    |     nan    | 33%                             |
+| DL           | FRONT_START_WAVE_DRILL_AND_LATERAL_REACTION |       112 | 2023,2024,2025 |             62 | 1:112             |          0 |     nan    |     nan    | –                               |
+| DL           | RUN_THE_HOOP_DRILL                          |       109 | 2023,2024,2025 |             62 | 1:99 · 2:10       |         10 |       0.40 |       0.23 | 10%                             |
+| DL           | SHORT_ZONE_BREAK_FLAT_WHEEL                 |        20 | 2025           |             20 | 1:20              |          0 |     nan    |     nan    | –                               |
+| LB           | BACK_PEDAL_AND_REACT                        |         4 | 2023           |              4 | 1:4               |          0 |     nan    |     nan    | –                               |
+| LB           | WAVE_DRILL                                  |         4 | 2023           |              4 | 1:4               |          0 |     nan    |     nan    | –                               |
+
+
+Apart from the hoop (10 repeaters) and the DL back-pedal drill (3), every curved drill was run once per player, so reliability cannot be estimated for them. The hoop's "same way" share is low because this generic definition picks whichever single-direction stretch is longest. The hoop's 2 yd/s floor sometimes splits the slow clockwise apex, so that stretch is not always the clockwise loop.
+
+**40-yard dash get-off.** The tracked 40 starts with the player already moving (first-frame speed median 0.63 yd/s), so the start is anchored at the interpolated moment speed reaches 1 yd/s. Get-off = distance covered and speed in the next 0.5 s, and peak acceleration in that window (from smoothed speed, and from the NGS `a` column).
+
+|                                                                          | value   |
+|:-------------------------------------------------------------------------|:--------|
+| DE/OLB in cohort                                                         | 66      |
+| DE/OLB with 40 tracking                                                  | 52      |
+| DE/OLB with 2+ tracked 40s                                               | 46      |
+| DE/OLB with official ten_yd_split                                        | 53      |
+| 40 attempts (all) whose first frame is already ≥ 1 yd/s (onset not seen) | 6.9%    |
+
+
+| group         | metric     |   players_with_metric |   mean | between_sd_pct_mean   |   retest_n |   retest_r |   ICC(1,1) |
+|:--------------|:-----------|----------------------:|-------:|:----------------------|-----------:|-----------:|-----------:|
+| DE/OLB        | dist_0p5   |                    52 |   1.09 | 10.6%                 |         42 |       0.39 |       0.39 |
+| DE/OLB        | speed_0p5  |                    52 |   3.46 | 11.4%                 |         42 |       0.46 |       0.46 |
+| DE/OLB        | peak_accel |                    52 |   5.50 | 13.3%                 |         42 |       0.49 |       0.49 |
+| DE/OLB        | peak_a_col |                    52 |   5.42 | 12.2%                 |         42 |       0.53 |       0.53 |
+| all positions | dist_0p5   |                   413 |   1.08 | 11.6%                 |        325 |       0.37 |       0.37 |
+| all positions | speed_0p5  |                   413 |   3.39 | 12.3%                 |        325 |       0.41 |       0.41 |
+| all positions | peak_accel |                   413 |   5.42 | 15.6%                 |        325 |       0.48 |       0.48 |
+| all positions | peak_a_col |                   413 |   5.30 | 14.4%                 |        325 |       0.52 |       0.52 |
+
+
+
+### 9.3 Game metric measurability
+
+Rush snaps = DE/OLB, pass play, `lined_up_position == 'EDGE'`, not nullified. Regular season unless noted. Each snap's window runs from `ball_snap` to the earliest of `time_to_pressure`, `pass_forward`/`pass_shovel`, a `qb_sack`/`qb_strip_sack`/`tackle` event, or 2.5 s. Plays are normalised so the offence moves toward +x with the LOS at x = 0. Heading φ is measured from straight upfield (0°) toward the inside (+90°). **Inside** = toward the middle of the field: no ball is tracked, but on the 4,505 EDGE snaps where a cohort center gives the ball's y, this rule picks the ball's side 99.3% of the time.
+
+Rush snaps by season type:
+
+| season_type   |   rush_snaps |   players |
+|:--------------|-------------:|----------:|
+| POST          |         1016 |        22 |
+| PRE           |         3459 |        61 |
+| REG           |        15846 |        56 |
+
+
+Window cutoff reason (REG):
+
+| cutoff          | share   |
+|:----------------|:--------|
+| cap_2.5s        | 61.1%   |
+| pass            | 35.0%   |
+| pressure        | 3.5%    |
+| end_of_tracking | 0.3%    |
+| sack_tackle     | 0.1%    |
+
+
+Median window 2.5 s.
+
+**Turn window.** A turn is the first run, past the LOS and before the cutoff, of at least 0.3 s where the heading rotates inside at ≥ 45°/s with s ≥ 3 yd/s, starting from a heading within 60° of straight upfield. Apex = the frame of highest curvature in that run.
+
+|                                                                |   snaps |
+|:---------------------------------------------------------------|--------:|
+| REG rush snaps                                                 |   15846 |
+| with ball_snap frame                                           |   15843 |
+| rusher crosses LOS before cutoff                               |   14852 |
+| any inside-turn run (≥ 45°/s, s ≥ 3, ≥ 0.3 s) before cutoff    |    2187 |
+| …that starts from a mostly-upfield heading (turn window found) |    2054 |
+| …with ≥ 0.5 s of frames after the apex (flatten computable)    |     868 |
+
+
+Metric coverage (share of REG rush snaps) and split-half reliability (odd vs even computable snaps, DE/OLB with 100+ REG rush snaps):
+
+| metric                                   | computable_share   |   players_100plus |   median_snaps_used |   split_half_r |   spearman_brown |   snap_mean |   snap_sd |   between_player_sd |
+|:-----------------------------------------|:-------------------|------------------:|--------------------:|---------------:|-----------------:|------------:|----------:|--------------------:|
+| get-off: player_get_off                  | 88%                |                33 |                 286 |           0.95 |             0.97 |        0.90 |      0.25 |                0.06 |
+| get-off: distance at 0.5 s               | 100%               |                33 |                 333 |           0.95 |             0.97 |        0.60 |      0.29 |                0.08 |
+| get-off: speed at 0.5 s                  | 100%               |                33 |                 333 |           0.94 |             0.97 |        2.00 |      0.80 |                0.22 |
+| bend: p90 lateral accel in turn          | 13%                |                33 |                  34 |           0.64 |             0.78 |        4.37 |      0.97 |                0.34 |
+| speed retention: drop turn start→apex    | 13%                |                33 |                  34 |           0.18 |             0.30 |        0.28 |      0.43 |                0.10 |
+| speed retention: drop per 100°           | 10%                |                33 |                  23 |          -0.16 |            -0.39 |        1.79 |      2.22 |                0.51 |
+| phase: snap → turn start                 | 13%                |                33 |                  34 |           0.32 |             0.49 |        1.62 |      0.45 |                0.13 |
+| phase: turn start → apex                 | 13%                |                33 |                  34 |           0.31 |             0.47 |        0.27 |      0.18 |                0.06 |
+| flatten: heading change 0.5 s after apex | 5%                 |                32 |                  12 |           0.04 |             0.08 |       25.76 |      8.64 |                2.86 |
+| flatten: o − dir gap after apex          | 5%                 |                32 |                  12 |           0.73 |             0.84 |       -0.67 |     38.17 |               22.31 |
+| flatten: o − dir gap, baseline-corrected | 5%                 |                32 |                  12 |           0.77 |             0.87 |       -1.92 |     37.87 |               21.93 |
+
+
+Players available:
+
+|                                              |   players |
+|:---------------------------------------------|----------:|
+| DE/OLB with 100+ REG EDGE rush snaps         |        33 |
+| …of whom have hoop tracking                  |        31 |
+| …with 100+ REG snaps that have a turn window |         8 |
+| …and have hoop tracking                      |         7 |
+
+
+**Turn-window sensitivity.** Typical rushes rotate slowly: the median heading rate never exceeds about 15°/s in the first 3 s, so a 45°/s threshold only catches sharp corners. Share of REG rush snaps with any ≥ 0.3 s inside-turn run past the LOS, by cap, turn-rate threshold and speed floor (the 4 s cap is shown only for comparison; the convention is 2.5 s):
+
+| window           | floor 2 yd/s   | floor 3 yd/s   |
+|:-----------------|:---------------|:---------------|
+| 2.5 s cap, 20°/s | 60%            | 47%            |
+| 2.5 s cap, 30°/s | 45%            | 32%            |
+| 2.5 s cap, 45°/s | 25%            | 15%            |
+| 4.0 s cap, 20°/s | 70%            | 56%            |
+| 4.0 s cap, 30°/s | 57%            | 42%            |
+| 4.0 s cap, 45°/s | 39%            | 24%            |
+
+
+Turn-dependent metrics with a loose 20°/s threshold (same floor, cap and everything else):
+
+| metric                                   | computable_share   |   players_100plus |   median_snaps_used |   split_half_r |   spearman_brown |   snap_mean |   snap_sd |   between_player_sd |
+|:-----------------------------------------|:-------------------|------------------:|--------------------:|---------------:|-----------------:|------------:|----------:|--------------------:|
+| bend: p90 lateral accel in turn          | 43%                |                33 |                 131 |           0.64 |             0.78 |        3.06 |      1.13 |                0.26 |
+| speed retention: drop turn start→apex    | 43%                |                33 |                 131 |           0.30 |             0.46 |        0.27 |      0.65 |                0.11 |
+| speed retention: drop per 100°           | 24%                |                33 |                  69 |           0.58 |             0.74 |        1.98 |      3.93 |                0.85 |
+| phase: snap → turn start                 | 43%                |                33 |                 131 |           0.72 |             0.84 |        1.33 |      0.47 |                0.11 |
+| phase: turn start → apex                 | 43%                |                33 |                 131 |           0.41 |             0.58 |        0.39 |      0.31 |                0.05 |
+| flatten: heading change 0.5 s after apex | 22%                |                33 |                  66 |          -0.16 |            -0.39 |       18.31 |     11.87 |                1.90 |
+| flatten: o − dir gap after apex          | 22%                |                33 |                  66 |           0.72 |             0.83 |        4.44 |     39.00 |                9.46 |
+| flatten: o − dir gap, baseline-corrected | 22%                |                33 |                  66 |           0.73 |             0.85 |        3.42 |     38.76 |                9.23 |
+
+
+Players with enough turn snaps:
+
+|                              |   strict (45°/s) |   loose (20°/s) |
+|:-----------------------------|-----------------:|----------------:|
+| players with 100+ turn snaps |                8 |              19 |
+| …with hoop tracking          |                7 |              18 |
+| players with 50+ turn snaps  |               13 |              26 |
+| …with hoop tracking          |               12 |              25 |
+
+
+**Caution on o − dir.** Even in fast running (s > 4 yd/s) each player has a fixed o − dir offset: player medians range -9° to 20° (SD 6.1°), and that offset is itself perfectly repeatable (split-half r = 1.00, 63 players). It may come from how the sensor sits on the pads or from running style; the data cannot tell which. The "baseline-corrected" rows subtract each player's fast-running offset (signed toward the inside). Reliability barely changes (0.83 raw vs 0.85 corrected, loose window), so the after-apex gap holds player-level signal beyond the offset. Two caveats: the snap-level SD is large (about 38°), and the outline's meaning of `o` (shoulder turn) is not verified anywhere in the data.
+
+
+### 9.4 Coverage of the remaining outline inputs
+
+These are counts only. "Link B pool" = DE/OLB with hoop tracking and 100+ regular-season EDGE rush snaps; "turn snaps" use the loose (20°/s) window from 9.3.
+
+|                                       |   all DE/OLB |   hoop & 100+ REG EDGE snaps (Link B pool) |   hoop & 50+ turn snaps (loose window) |
+|:--------------------------------------|-------------:|-------------------------------------------:|---------------------------------------:|
+| players                               |           66 |                                         31 |                                     25 |
+| official three_cone                   |           24 |                                          8 |                                      7 |
+| official short_shuttle                |           25 |                                          9 |                                      7 |
+| official three_cone AND short_shuttle |           21 |                                          6 |                                      5 |
+| ten_yd_split                          |           53 |                                         21 |                                     16 |
+| combine_weight                        |           66 |                                         31 |                                     25 |
+| arm_length                            |           66 |                                         31 |                                     25 |
+| wing_span                             |           66 |                                         31 |                                     25 |
+| hand_size                             |           66 |                                         31 |                                     25 |
+| 3-cone tracking                       |           26 |                                         11 |                                      9 |
+| shuttle tracking                      |           22 |                                          7 |                                      5 |
+
+
+- `games.csv` columns: game_id, game_key, season, season_type, week, home_team_abbr, visitor_team_abbr. There is no stadium, roof or surface field, so ground friction cannot be estimated from the competition data.
+
+- Combine tracking columns: draft_year, event_id, nfl_id, entity_type, time, drill_type, drill_name, attempt, x, y, s, a, dis, dir. There is no orientation (`o`), as the outline expects.
+
+
+### 9.5 Round 2 summary
+
+**Measurable and reliable:**
+- **Game get-off.** `player_get_off`, distance at 0.5 s and speed at 0.5 s are available on 88–100% of rush snaps,
+  with split-half reliability 0.97.
+- **Game bend** (p90 lateral acceleration in the turn window) has reliability 0.78, but only on snaps where a turn
+  window exists.
+- **Snap → turn timing** has reliability 0.84 with the loose turn definition.
+
+**Measurable but thin:** the game turn window itself.
+- With the outline's 3 yd/s floor and the 2.5 s cap, a 45°/s turn is found on only 13% of rush snaps. That leaves
+  12 hoop players with 50+ turn snaps (7 with 100+).
+- A 20°/s threshold raises coverage to 43%, giving 25 hoop players with 50+ turn snaps (18 with 100+).
+- Typical rushes rotate at about 15°/s, and pressure arrives at a median 2.8 s, so the 2.5 s cap also removes late
+  turns.
+
+**Not reliable as defined:**
+- **Every hoop loop feature.**
+  - The best is the clockwise loop's p90 lateral acceleration: cw-vs-ccw reliability 0.48 and retest r 0.62, but
+    only 10 players and a 6% spread.
+  - Hoop speed retention shows no reliability at all.
+  - The two loops are different tasks, so cw vs ccw is a weak stand-in for a retest.
+- **Speed retention in games** (0.30–0.74, unstable across definitions).
+- **Heading change after the apex** (≤ 0.08).
+- **Turn start → apex timing** (0.47–0.58).
+- **40-yard get-off** (retest 0.39–0.53 for 42 DE/OLB).
+
+**Measurable but unverified:** the o − dir gap after the apex. It is reliable (0.85) but available on only 5–22%
+of snaps, and every player has a fixed o − dir offset even when running straight.
+
+**Not measurable:**
+- Stopwatch baselines for Link C. Only 6 of the 31 Link B players have both an official 3-cone and an official
+  shuttle time (8 have the 3-cone alone).
+- Ground friction. The competition data has no surface field.
+- Repeatable curved drills other than the hoop. `BACK_PEDAL_AND_REACT` contains real arcs and covers 53 DE/OLB, but
+  each player ran it once.
+- The sample under the new conventions is smaller than in round 1. 33 DE/OLB have 100+ regular-season EDGE rush
+  snaps (31 with hoop tracking), compared with 45 in round 1, which included preseason and all alignments.
