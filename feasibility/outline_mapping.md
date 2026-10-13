@@ -1,7 +1,8 @@
 # Outline vs. data: what we can actually measure
 
 This document goes through our project outline (`big data bowl.pdf`) item by item and says whether the data supports it.
-Evidence comes from `feasibility/report.md`, cited as §section. You don't need to read the report first. Each item
+Evidence comes from `feasibility/report.md`, cited as §section; the full tables are in `feasibility/report_full.md`
+under the same section numbers. You don't need to read the report first. Each item
 gives the key numbers and what they mean.
 
 **Scope:** both feasibility rounds checked only *measurability*: do enough players and snaps exist, and does a player

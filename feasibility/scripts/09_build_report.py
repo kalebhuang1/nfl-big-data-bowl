@@ -1,7 +1,11 @@
-"""Stitch the section outputs into feasibility/report.md."""
+"""Stitch every generated section into feasibility/report_full.md (the appendix behind the hand-written report.md)."""
 from common import FEAS, OUT
 
-INTRO = """# Feasibility report: Combine hoop bend → game bend → pressure
+INTRO = """# Feasibility report: full tables (appendix)
+
+This is the complete machine-generated output. The readable version is `feasibility/report.md`.
+
+## About this data
 
 NFL Big Data Bowl 2027. Data: the 9 competition CSVs in `nfl-big-data-bowl-2027/` (untouched). Every number below is
 produced by `feasibility/scripts/` (run `00_cache.py` first, which streams the CSVs into typed parquet in `cache/`,
@@ -137,5 +141,5 @@ parts.append(ROUND2_HEAD)
 for f in ["s9a_hoop_loops.md", "s9b_drills.md", "s9c_game.md", "s9d_inputs.md"]:
     parts.append((OUT / f).read_text())
 parts.append(ROUND2_SUMMARY)
-(FEAS / "report.md").write_text("\n\n".join(parts))
-print(f"wrote {FEAS / 'report.md'}")
+(FEAS / "report_full.md").write_text("\n\n".join(parts))
+print(f"wrote {FEAS / 'report_full.md'}")
