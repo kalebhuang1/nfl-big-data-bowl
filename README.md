@@ -1,8 +1,29 @@
 # NFL Big Data Bowl 2027
 
+**Question:** Can Combine tracking show which edge rushers can turn toward the quarterback without losing speed,
+separately from how fast they get off the ball? And does that ability carry over to NFL games and lead to faster
+pressure? Full outline: [`outline_2026-10-16.pdf`](outline_2026-10-16.pdf).
+
+**Current status:** first-pass correlation EDA. Read [`eda/report.md`](eda/report.md).
+
+## Layout
+
+| Path | What |
+|---|---|
+| `pipeline/build_cache.py` | Raw CSVs → `cache/*.parquet`, plus the pass-rush snap and frame tables |
+| `eda/01_features.py` | Frame and snap features against a pocket proxy (the QB isn't tracked) |
+| `eda/02_link_a_snaps.py` | Rush-level: turning vs. later pressure (landmark design) |
+| `eda/03_xp_frames.py` | Frame-level expected-pressure model and the turning → xP test |
+| `eda/04_player_combine.py` | Player-level and Combine → game correlations |
+| `eda/05_bend_workarounds.py` | Why Combine bend fails; alternative bend / speed definitions |
+| `eda/06_figures.py` | All figures (fig01–fig09), each built to stand alone, incl. the player leaderboard |
+| `eda/report.md`, `eda/out/`, `eda/fig/` | Write-up, full tables, figures |
+| `notes/data_facts.md` | Data quirks and measurement conventions carried over from feasibility |
+
 ## Getting the data
 
-The competition data is not stored in this repo (it's too large, and Kaggle's rules restrict redistribution). Download it yourself:
+The competition data is not stored in this repo (it's too large, and Kaggle's rules restrict redistribution).
+Download it yourself:
 
 1. Accept the competition rules on Kaggle: https://www.kaggle.com/competitions/nfl-big-data-bowl-2027
 2. Set up the Kaggle API (`pip install kaggle`, then put your API token in `~/.kaggle/kaggle.json`)
@@ -13,4 +34,14 @@ The competition data is not stored in this repo (it's too large, and Kaggle's ru
    unzip nfl-big-data-bowl-2027.zip -d nfl-big-data-bowl-2027/
    ```
 
-`nfl-big-data-bowl-2027/`, `data/`, `*.zip` and `*.csv` are gitignored, so nothing you download will be committed by accident.
+`nfl-big-data-bowl-2027/`, `cache/`, `data/`, `*.zip`, `*.csv` and `*.parquet` are gitignored, so nothing you download
+will be committed by accident.
+
+## Running
+
+```bash
+python pipeline/build_cache.py          # once, ~10 min
+cd eda && for f in 0*.py; do python "$f"; done   # ~2 min
+```
+
+Needs pandas, pyarrow, numpy, scipy, statsmodels, scikit-learn, lightgbm, matplotlib.
