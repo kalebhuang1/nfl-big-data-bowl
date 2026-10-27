@@ -325,60 +325,81 @@ frame(fig, "The 10-yd split predicts game bend; the Combine bend drills don't",
       "faster; only 21 of the 30 players have one. Players with 100+ edge rushes. " + SAMPLE,
       "fig08_combine_to_game.png")
 
-# --- fig09: leaderboard -------------------------------------------------------------------------------------------
+# --- fig09 / fig10: leaderboards -----------------------------------------------------------------------------------
+def leaderboard(L, bar_col, bar_label, bar_fmt, num_cols, title, subtitle, note, name):
+    """Ranked table: fixed identity columns, a bar column, then numeric columns given as (x, header, fn(row))."""
+    n = len(L)
+    fig = plt.figure(figsize=(12, 0.3 * n + 2.8))
+    top, bottom = 1 - 1.45 / fig.get_figheight(), 0.75 / fig.get_figheight()
+    ax = fig.add_axes([0.02, bottom, 0.96, top - bottom])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(n + 0.2, -1.3)
+    ax.axis("off")
+    heads = [(1, "#", "left"), (4, "Player", "left"), (21, "Pos", "left"), (26, "Drafted", "left"),
+             (42, "Rushes", "right"), (45, bar_label, "left")] + [(x, h, "right") for x, h, _ in num_cols]
+    for x, h, ha in heads:
+        ax.text(x, -0.8, h, weight="bold", fontsize=9, ha=ha, va="center")
+    ax.plot([0.5, 99.5], [-0.35, -0.35], color=INK2, lw=0.8)
+    vmin = L[bar_col].min() - 0.08 * (L[bar_col].max() - L[bar_col].min())
+    vmax = L[bar_col].max()
+    for i, (_, r) in enumerate(L.iterrows()):
+        if i % 2 == 0:
+            ax.add_patch(plt.Rectangle((0.5, i - 0.45), 99, 0.9, color="#f1f0ec", lw=0, zorder=0))
+        few = r.snaps < 200
+        drafted = f"{r.draft_year} R{int(r.draft_round)} #{int(r.draft_overall_pick)}" if pd.notna(r.draft_round) \
+            else f"{r.draft_year} undrafted"
+        for x, txt, ha in [(1, str(i + 1), "left"), (4, r["name"] + (" †" if few else ""), "left"),
+                           (21, r.pos, "left"), (26, drafted, "left"), (42, f"{int(r.snaps)}", "right")] + \
+                [(x, fn(r), "right") for x, _, fn in num_cols]:
+            ax.text(x, i, txt, fontsize=8.8, ha=ha, va="center", color=MUTED if few and x == 4 else INK)
+        w = 12 * (r[bar_col] - vmin) / (vmax - vmin)
+        ax.add_patch(plt.Rectangle((45, i - 0.28), w, 0.56, color=BLUE, lw=0))
+        ax.text(45 + w + 0.6, i, bar_fmt.format(r[bar_col]), fontsize=8.5, va="center", color=INK2)
+    fig.text(0.02, 1 - 0.2 / fig.get_figheight(), title, fontsize=14, weight="bold", va="top")
+    fig.text(0.02, 1 - 0.55 / fig.get_figheight(), textwrap.fill(subtitle, 150), fontsize=10, color=INK2, va="top")
+    fig.text(0.02, 0.15 / fig.get_figheight(), textwrap.fill(note, 200), fontsize=7.8, color=MUTED, va="bottom")
+    fig.savefig(FIG / name, dpi=160)
+    plt.close(fig)
+
+
+EARLY = ("Covers each player's first 1–3 NFL seasons (2023–25 draft classes; 41% of rushes are rookie-year). Players "
+         "with 100+ regular-season edge rushes. † = fewer than 200 rushes, so treat as noisy. ")
 pl = load("players", ["nfl_id", "draft_year", "draft_round", "draft_overall_pick"]).set_index("nfl_id")
 cr = load("combine_results", ["nfl_id", "ten_yd_split"]).set_index("nfl_id")
 L = P.join(pl).join(cr).sort_values("game_turn_speed", ascending=False)
 L["pressures"] = (L.pressure_rate * L.snaps).round().astype(int)
-L["xp_rank"] = L.peak_xp.rank(ascending=False).astype(int)
+L["xp_rank"] = L.peak_xp.rank(ascending=False, method="min").astype(int)
 L["pr_rank"] = L.pressure_rate.rank(ascending=False, method="min").astype(int)
 L.assign(rank=range(1, len(L) + 1))[["rank", "name", "pos", "draft_year", "draft_round", "draft_overall_pick",
                                      "snaps", "pressures", "pressure_rate", "pr_rank", "peak_xp", "xp_rank",
                                      "game_turn_speed", "getoff_speed", "ten_yd_split"]].to_csv(OUT / "leaderboard.csv",
                                                                                                 index=False)
-n = len(L)
-rho_xp = L.game_turn_speed.corr(L.peak_xp, method="spearman")
-rho_pr = L.game_turn_speed.corr(L.pressure_rate, method="spearman")
-fig = plt.figure(figsize=(12, 0.3 * n + 2.8))
-top = 1 - 1.45 / fig.get_figheight()
-bottom = 0.75 / fig.get_figheight()
-ax = fig.add_axes([0.02, bottom, 0.96, top - bottom])
-ax.set_xlim(0, 100)
-ax.set_ylim(n + 0.2, -1.3)
-ax.axis("off")
-cols = [(1, "#", "left"), (4, "Player", "left"), (21, "Pos", "left"), (26, "Drafted", "left"),
-        (42, "Rushes", "right"), (45, "Speed through turn (yd/s)", "left"), (72, "Get-off (yd/s)", "right"),
-        (85, "Avg peak xP (rank)", "right"), (98, "Pressure % (rank)", "right")]
-for x, h, ha in cols:
-    ax.text(x, -0.8, h, weight="bold", fontsize=9, ha=ha, va="center")
-ax.plot([0.5, 99.5], [-0.35, -0.35], color=INK2, lw=0.8)
-vmin, vmax = L.game_turn_speed.min() - 0.1, L.game_turn_speed.max()
-for i, (_, r) in enumerate(L.iterrows()):
-    if i % 2 == 0:
-        ax.add_patch(plt.Rectangle((0.5, i - 0.45), 99, 0.9, color="#f1f0ec", lw=0, zorder=0))
-    few = r.snaps < 200
-    drafted = f"{r.draft_year} R{int(r.draft_round)} #{int(r.draft_overall_pick)}" if pd.notna(r.draft_round) \
-        else f"{r.draft_year} undrafted"
-    vals = [(1, str(i + 1)), (4, r["name"] + (" †" if few else "")), (21, r.pos), (26, drafted),
-            (42, f"{int(r.snaps)}"), (72, f"{r.getoff_speed:.2f}"),
-            (85, f"{100 * r.peak_xp:.1f}%  ({r.xp_rank})"), (98, f"{100 * r.pressure_rate:.1f}%  ({r.pr_rank})")]
-    for (x, txt), (_, _, ha) in zip(vals, [cols[j] for j in (0, 1, 2, 3, 4, 6, 7, 8)]):
-        ax.text(x, i, txt, fontsize=8.8, ha=ha, va="center", color=MUTED if few and x == 4 else INK)
-    w = 14 * (r.game_turn_speed - vmin) / (vmax - vmin)
-    ax.add_patch(plt.Rectangle((45, i - 0.28), w, 0.56, color=BLUE, lw=0))
-    ax.text(45 + w + 0.6, i, f"{r.game_turn_speed:.2f}", fontsize=8.5, va="center", color=INK2)
-fig.text(0.02, 1 - 0.2 / fig.get_figheight(),
-         "Early-career edge rushers ranked by speed through the turn", fontsize=14, weight="bold", va="top")
-fig.text(0.02, 1 - 0.55 / fig.get_figheight(),
-         textwrap.fill("Eye test: if speed through the turn captures real pass-rush skill, players near the top "
-                       "should also rank high in expected pressure and actual pressure rate (ranks out of 30 in "
-                       f"parentheses). Rank agreement with turn speed: xP {rho_xp:.2f}, pressure rate {rho_pr:.2f} "
-                       "(Spearman).", 150),
-         fontsize=10, color=INK2, va="top")
-fig.text(0.02, 0.15 / fig.get_figheight(), textwrap.fill(
-    "Covers each player's first 1–3 NFL seasons (2023–25 draft classes; 41% of rushes are rookie-year). Players "
-    "with 100+ regular-season edge rushes. † = fewer than 200 rushes, so treat as noisy. Speed through the turn and "
-    "get-off (speed 0.5 s after the snap, yd/s) use the first 2.0 s of each rush. " + XP_DEF, 200), fontsize=7.8,
-    color=MUTED, va="bottom")
-fig.savefig(FIG / "fig09_leaderboard.png", dpi=160)
-plt.close(fig)
+XP_COL = (84, "Peak xP (rank)", lambda r: f"{100 * r.peak_xp:.1f}%  ({r.xp_rank})")
+PR_COL = (98, "Pressure % (rank)", lambda r: f"{100 * r.pressure_rate:.1f}%  ({r.pr_rank})")
+rho = lambda d, c: (d[c].corr(d.peak_xp, method="spearman"), d[c].corr(d.pressure_rate, method="spearman"))
+rx, rp = rho(L, "game_turn_speed")
+leaderboard(
+    L, "game_turn_speed", "Speed through turn (yd/s)", "{:.2f}",
+    [(72, "Get-off (yd/s)", lambda r: f"{r.getoff_speed:.2f}"), XP_COL, PR_COL],
+    "Early-career edge rushers ranked by speed through the turn",
+    "Eye test: if speed through the turn captures real pass-rush skill, players near the top should also rank high in "
+    "expected pressure and actual pressure rate (ranks out of 30 in parentheses). Rank agreement with turn speed: "
+    f"xP {rx:.2f}, pressure rate {rp:.2f} (Spearman).",
+    EARLY + "Peak xP = highest xP reached on a rush, averaged over his rushes. Speed through the turn and get-off (speed 0.5 s after the snap, yd/s) use the first 2.0 s of each rush. "
+    + XP_DEF, "fig09_leaderboard.png")
+
+Q = pd.read_csv(OUT / "speed_score.csv", index_col=0).join(P[["snaps"]]).join(pl[[]])
+Q = Q.rename(columns={"draft_overall_pick": "draft_overall_pick"}).sort_values("score", ascending=False)
+rx, rp = rho(Q, "score")
+leaderboard(
+    Q, "score", "Edge Speed Score", "{:.0f}",
+    [(66, "Turn speed", lambda r: f"{r.turn_raw:.2f}"), (74, "Get-off", lambda r: f"{r.getoff_raw:.2f}"),
+     XP_COL, PR_COL],
+    "Edge Speed Score: get-off and speed through the turn, combined",
+    "The score weights the two equally; 50 is the average of these 30 rushers and every 10 points is one standard "
+    "deviation. Rank agreement with expected pressure "
+    f"{rx:.2f} and with real pressure rate {rp:.2f} (Spearman); built from half of each player's rushes, it still "
+    "predicts pressure rate on the other half (r = 0.57).",
+    EARLY + "Get-off = speed 0.5 s after the snap; turn speed = average speed while turning toward the QB in the first "
+    "2.0 s (both yd/s, raw values shown). Peak xP = highest xP reached on a rush, averaged over his rushes. Before combining, each is pulled slightly toward the group average for "
+    "players with fewer rushes, then standardized. " + XP_DEF, "fig10_speed_score_leaderboard.png")

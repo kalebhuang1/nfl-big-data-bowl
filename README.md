@@ -16,7 +16,8 @@ pressure? Full outline: [`outline_2026-10-16.pdf`](outline_2026-10-16.pdf).
 | `eda/03_xp_frames.py` | Frame-level expected-pressure model and the turning → xP test |
 | `eda/04_player_combine.py` | Player-level and Combine → game correlations |
 | `eda/05_bend_workarounds.py` | Why Combine bend fails; alternative bend / speed definitions |
-| `eda/06_figures.py` | All figures (fig01–fig09), each built to stand alone, incl. the player leaderboard |
+| `eda/06_speed_score.py` | Edge Speed Score: get-off + speed through the turn, validated and ranked |
+| `eda/07_figures.py` | All figures (fig01–fig10), each built to stand alone, incl. both leaderboards |
 | `eda/report.md`, `eda/out/`, `eda/fig/` | Write-up, full tables, figures |
 | `notes/data_facts.md` | Data quirks and measurement conventions carried over from feasibility |
 

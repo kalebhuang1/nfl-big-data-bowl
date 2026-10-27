@@ -145,6 +145,27 @@ the top. Rank agreement with expected pressure is 0.66 and with real pressure ra
 
 ![Leaderboard](fig/fig09_leaderboard.png)
 
+### Edge Speed Score (`eda/06_speed_score.py`)
+
+One number per rusher: get-off (speed 0.5 s after the snap) and speed through the turn, **weighted equally**.
+- **Shrinkage:** each component is first pulled slightly toward the group average for players with few rushes.
+  The pull is worth about 5–6 rushes, so it barely moves anyone with 100+.
+- **Scale:** standardized so that 50 = the average of the 30 qualified rushers and 10 points = 1 SD.
+- **Reliability:** 0.93 (split-half).
+
+**Why equal weights:** they track real pressure better than either piece alone, including on held-out rushes.
+
+| Weighting | r with xP | r with pressure rate | Out of sample: score from odd rushes vs. pressure on even rushes |
+|---|---:|---:|---:|
+| Get-off only | 0.49 | 0.58 | 0.54 |
+| **Equal (Edge Speed Score)** | **0.65** | **0.62** | **0.57** |
+| Turn speed only | 0.66 | 0.51 | 0.47 |
+
+**Top 5:** Chop Robinson (75), Will Anderson (67), Jack Sawyer (60, only 127 rushes), YaYa Diaby (58) and Will
+McDonald (58).
+
+![Edge Speed Score leaderboard](fig/fig10_speed_score_leaderboard.png)
+
 ## 5. Combine → games (the outline's correlation list)
 
 ![Combine to game](fig/fig08_combine_to_game.png)
