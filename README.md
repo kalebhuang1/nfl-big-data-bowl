@@ -17,6 +17,7 @@ pressure? Full outline: [`Plans/outline_2026-10-16.pdf`](Plans/outline_2026-10-1
 | `eda/04_player_combine.py` | Player-level and Combine → game correlations |
 | `eda/05_bend_workarounds.py` | Why Combine bend fails; alternative bend / speed definitions |
 | `eda/06_speed_score.py` | Edge Speed Score: get-off + speed through the turn, validated and ranked |
+| `eda/08_ghost_qb.py` | Ghost QB: leakage-safe QB location from pre-snap info; xP rebuilt around it |
 | `eda/07_figures.py` | All figures (fig01–fig10), each built to stand alone, incl. both leaderboards |
 | `eda/report.md`, `eda/out/`, `eda/fig/` | Write-up, full tables, figures |
 | `Plans/` | Project plan (`plan.md`) and the outline PDF |

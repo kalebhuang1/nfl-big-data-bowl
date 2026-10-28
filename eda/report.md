@@ -107,6 +107,32 @@ xP more than the rusher's starting state would predict?
 - **Both findings say the same thing as §2:** the skill is keeping speed through the arc, not the tightness of the
   arc.
 
+### Ghost QB v1 (`eda/08_ghost_qb.py`)
+
+**The idea:** replace the fixed stand-in spot with a predicted QB location at each moment.
+
+**The no-leakage rules:**
+- **Inputs are limited to what no defender's movement after the snap can change:** formation, receiver alignment,
+  down, distance, field position, every tracked player's position *at the snap*, and time since snap.
+- **Targets come from all tracked linemen:** 376 sack spots (the sacker is on the QB) and 2,231 pressure spots, each
+  pushed 2 yd along the rusher's direction of travel.
+- **Everything is nested leave-one-season-out:** no season's sacks or pressures ever shape its own ghost QB or xP
+  model.
+
+| | Fixed spot (current) | Ghost QB |
+|---|---:|---:|
+| Error on held-out sacks, depth / sideways (yd) | 2.91 / 4.84 | 2.84 / 4.38 |
+| xP AUC, held-out seasons (mean of 3) | 0.837 | **0.843** |
+| Median peak xP, pressure rushes vs. others | 0.251 vs. 0.089 | 0.265 vs. 0.090 |
+
+**The gain is small but consistent:** better in all three held-out seasons.
+- **It's not just extra information.** Feeding the same pre-snap context straight into xP *lowers* AUC to 0.831, so
+  the gain comes from locating the QB, not from more inputs.
+- **The best sideways cues are where the tracked defensive linemen line up at the snap**, since they straddle the
+  ball.
+- **xP still tops out around 0.2–0.3 at the moment of pressure.** That ceiling comes from not seeing the QB's
+  movement or the blockers, which no pre-snap estimate can fix.
+
 ## 4. Player level (30 DE/OLB with 100+ rushes)
 
 **How repeatable is each player number?** (split-half reliability; 1.0 = perfectly repeatable)
