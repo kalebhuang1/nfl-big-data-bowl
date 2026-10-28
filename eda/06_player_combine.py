@@ -3,7 +3,7 @@
 Combine bend per attempt = 90th pct of s * |dphi/dt| over frames with s >= 2 yd/s and |dphi/dt| >= 20 deg/s, z-scored
 within draft year and drill, averaged over attempts. Composite = mean of the available drill z-scores.
 Game traits are per-player means over regular-season EDGE rushes (bend/turn speed from the [0, 2.0 s] window).
-Outcomes: realized pressure rate, and mean peak xP per rush (from 03; less noisy than realized pressures).
+Outcomes: realized pressure rate, and mean peak xP per rush (official xP from 04: ghost QB + STRAIN features; less noisy than realized pressures).
 """
 import numpy as np
 import pandas as pd
@@ -11,7 +11,7 @@ import statsmodels.formula.api as smf
 from scipy import stats
 from scipy.signal import savgol_filter
 
-from common import DT, OUT, load, md, write
+from common import DT, OUT, load, load_xp, md, write
 
 MIN_SNAPS = 100
 DRILLS = {"RUN_THE_HOOP_DRILL": "hoop", "PASS_RUSH_DRILL": "pass_rush_drill", "BODY_CONTROL_DRILL": "body_control"}
@@ -54,7 +54,7 @@ drill_n = both.notna().astype(int).T @ both.notna().astype(int)
 
 # --- Game --------------------------------------------------------------------------------------------------------
 S = load("eda_snaps")
-xp = load("eda_xp").groupby(["game_id", "play_id", "nfl_id"]).xp.max().rename("peak_xp").reset_index()
+xp = load_xp().groupby(["game_id", "play_id", "nfl_id"]).xp.max().rename("peak_xp").reset_index()
 S = S.merge(xp, on=["game_id", "play_id", "nfl_id"], how="left")
 T = "L2.0_"
 G_ALL = S.groupby("nfl_id").agg(snaps=("pressure", "size"), pressure_rate=("pressure", "mean"),
@@ -159,5 +159,5 @@ lines = ["# Player-level and Combine correlations\n",
          f"## Exploratory: Combine speed-in-arc features ({len(RX)} tests, so expect ~{0.05 * len(RX):.0f} p < 0.05 "
          "by chance)\n", md(RX.drop(columns=["95% CI"]), index=False, floatfmt=".2f"), "\n",
          "Correlation with Combine weight: " + ", ".join(f"{k} {v:+.2f}" for k, v in wt.items()) + "\n"]
-write("04_player_combine.md", "\n".join(lines))
+write("06_player_combine.md", "\n".join(lines))
 P.to_csv(OUT / "players.csv")

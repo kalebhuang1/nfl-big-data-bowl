@@ -129,5 +129,5 @@ lines = ["# Bend workarounds\n",
          "## 3. Combine candidate × game target (Pearson r)\n", md(heat, floatfmt=".2f"), "\n",
          "Strongest 15 pairs (r_wt_adj = both sides adjusted for Combine weight):\n",
          md(top, index=False, floatfmt=".2f"), "\n"]
-write("05_bend_workarounds.md", "\n".join(lines))
+write("07_bend_workarounds.md", "\n".join(lines))
 G.join(C).to_csv(CACHE.parent / "eda" / "out" / "players_workarounds.csv")

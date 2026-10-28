@@ -28,6 +28,10 @@ END_EVENTS = {"pass_forward", "pass_shovel", "qb_sack", "qb_strip_sack", "run", 
               "lateral", "out_of_bounds", "autoevent_passinterrupted", "qb_slide"}
 
 
+# The official expected-pressure model: ghost QB location + STRAIN-style inputs, season-held-out (built by 04).
+OFFICIAL_XP = "ghost QB + STRAIN features"
+
+
 def load(name: str, columns=None) -> pd.DataFrame:
     return pd.read_parquet(CACHE / f"{name}.parquet", columns=columns)
 
@@ -50,6 +54,11 @@ def los_x(play_direction: pd.Series, yardline_side: pd.Series, yardline_number: 
     x[own_half == right] = (10.0 + yardline_number)[own_half == right]
     x[yardline_number.eq(50)] = 60.0
     return x
+
+
+def load_xp() -> pd.DataFrame:
+    """Official frame-level xP: KEY, t, xp (frames from 0.5 s after the snap until the rush ends)."""
+    return load("eda_xp_ghost", KEY + ["t", OFFICIAL_XP]).rename(columns={OFFICIAL_XP: "xp"})
 
 
 def edge_rush_snaps() -> pd.DataFrame:

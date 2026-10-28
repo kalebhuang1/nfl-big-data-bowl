@@ -25,7 +25,7 @@ Players per pair:
 |                                      |   reliability (split-half, Spearman-Brown) |
 |:-------------------------------------|-------------------------------------------:|
 | pressure rate                        |                                       0.77 |
-| mean peak xP                         |                                       0.98 |
+| mean peak xP                         |                                       0.94 |
 | get-off speed at 0.5 s               |                                       0.97 |
 | game bend (p90 lateral accel, ≤ 2 s) |                                       0.93 |
 | speed through turn (≤ 2 s)           |                                       0.89 |
@@ -51,13 +51,13 @@ Players per pair:
 |                                                 | game_bend       | pressure_rate   |  30 |  0.46 | +0.12 to +0.70 | 0.01 |       0.45 |
 |                                                 | game_turn_speed | pressure_rate   |  30 |  0.50 | +0.18 to +0.73 | 0.00 |       0.45 |
 |                                                 | game_tightness  | pressure_rate   |  30 | -0.06 | -0.41 to +0.30 | 0.74 |       0.03 |
-|                                                 | getoff_speed    | peak_xp         |  30 |  0.49 | +0.15 to +0.72 | 0.01 |       0.44 |
-|                                                 | game_bend       | peak_xp         |  30 |  0.62 | +0.34 to +0.80 | 0.00 |       0.68 |
-|                                                 | game_turn_speed | peak_xp         |  30 |  0.66 | +0.39 to +0.82 | 0.00 |       0.66 |
+|                                                 | getoff_speed    | peak_xp         |  30 |  0.49 | +0.16 to +0.72 | 0.01 |       0.45 |
+|                                                 | game_bend       | peak_xp         |  30 |  0.61 | +0.32 to +0.80 | 0.00 |       0.63 |
+|                                                 | game_turn_speed | peak_xp         |  30 |  0.60 | +0.31 to +0.79 | 0.00 |       0.58 |
 | Combine straight to outcome                     | combine_bend    | pressure_rate   |  30 | -0.02 | -0.38 to +0.34 | 0.92 |      -0.09 |
-|                                                 | combine_bend    | peak_xp         |  30 | -0.10 | -0.45 to +0.27 | 0.59 |      -0.21 |
+|                                                 | combine_bend    | peak_xp         |  30 | -0.12 | -0.46 to +0.26 | 0.54 |      -0.17 |
 |                                                 | ten_yd_split_z  | pressure_rate   |  21 |  0.42 | -0.01 to +0.72 | 0.06 |       0.44 |
-|                                                 | ten_yd_split_z  | peak_xp         |  21 |  0.46 | +0.04 to +0.75 | 0.03 |       0.47 |
+|                                                 | ten_yd_split_z  | peak_xp         |  21 |  0.53 | +0.13 to +0.78 | 0.01 |       0.52 |
 
 
 Sensitivity, ≥ 50 rushes (42 players):
@@ -79,8 +79,8 @@ Sensitivity, ≥ 50 rushes (42 players):
 
 | outcome       | turn trait      |   β turn trait |   p turn |   β get-off |   p get-off |   n |
 |:--------------|:----------------|---------------:|---------:|------------:|------------:|----:|
-| peak_xp       | game_bend       |          0.506 |    0.006 |       0.235 |       0.172 |  30 |
-| peak_xp       | game_turn_speed |          0.557 |    0.003 |       0.177 |       0.313 |  30 |
+| peak_xp       | game_bend       |          0.486 |    0.008 |       0.248 |       0.155 |  30 |
+| peak_xp       | game_turn_speed |          0.476 |    0.013 |       0.224 |       0.224 |  30 |
 | pressure_rate | game_bend       |          0.226 |    0.210 |       0.463 |       0.014 |  30 |
 | pressure_rate | game_turn_speed |          0.266 |    0.157 |       0.427 |       0.027 |  30 |
 
@@ -92,31 +92,31 @@ Sensitivity, ≥ 50 rushes (42 players):
 | body_control_arc_speed    | game_turn_speed |  28 |  0.05 | 0.81 |      -0.01 |
 | body_control_arc_speed    | game_bend       |  28 | -0.22 | 0.26 |      -0.28 |
 | body_control_arc_speed    | getoff_speed    |  28 | -0.31 | 0.11 |      -0.40 |
-| body_control_arc_speed    | peak_xp         |  28 | -0.08 | 0.69 |      -0.21 |
+| body_control_arc_speed    | peak_xp         |  28 | -0.15 | 0.45 |      -0.24 |
 | pass_rush_drill_arc_speed | game_turn_speed |  30 |  0.14 | 0.46 |       0.13 |
 | pass_rush_drill_arc_speed | game_bend       |  30 |  0.19 | 0.32 |       0.15 |
 | pass_rush_drill_arc_speed | getoff_speed    |  30 |  0.18 | 0.35 |       0.05 |
-| pass_rush_drill_arc_speed | peak_xp         |  30 |  0.25 | 0.18 |       0.17 |
+| pass_rush_drill_arc_speed | peak_xp         |  30 |  0.27 | 0.15 |       0.20 |
 | hoop_arc_speed            | game_turn_speed |  29 |  0.13 | 0.49 |       0.12 |
 | hoop_arc_speed            | game_bend       |  29 |  0.13 | 0.50 |       0.13 |
 | hoop_arc_speed            | getoff_speed    |  29 |  0.02 | 0.90 |      -0.01 |
-| hoop_arc_speed            | peak_xp         |  29 |  0.27 | 0.16 |       0.18 |
+| hoop_arc_speed            | peak_xp         |  29 |  0.26 | 0.18 |       0.19 |
 | body_control_arc_min      | game_turn_speed |  28 | -0.20 | 0.30 |      -0.09 |
 | body_control_arc_min      | game_bend       |  28 | -0.11 | 0.59 |      -0.00 |
 | body_control_arc_min      | getoff_speed    |  28 | -0.35 | 0.06 |      -0.46 |
-| body_control_arc_min      | peak_xp         |  28 | -0.03 | 0.87 |       0.06 |
+| body_control_arc_min      | peak_xp         |  28 | -0.02 | 0.92 |       0.07 |
 | pass_rush_drill_arc_min   | game_turn_speed |  30 |  0.28 | 0.13 |       0.20 |
 | pass_rush_drill_arc_min   | game_bend       |  30 |  0.31 | 0.09 |       0.28 |
 | pass_rush_drill_arc_min   | getoff_speed    |  30 |  0.39 | 0.03 |       0.28 |
-| pass_rush_drill_arc_min   | peak_xp         |  30 |  0.32 | 0.09 |       0.15 |
+| pass_rush_drill_arc_min   | peak_xp         |  30 |  0.32 | 0.08 |       0.20 |
 | hoop_arc_min              | game_turn_speed |  29 |  0.15 | 0.45 |       0.06 |
 | hoop_arc_min              | game_bend       |  29 | -0.16 | 0.42 |      -0.11 |
 | hoop_arc_min              | getoff_speed    |  29 |  0.02 | 0.93 |      -0.05 |
-| hoop_arc_min              | peak_xp         |  29 | -0.06 | 0.74 |       0.05 |
+| hoop_arc_min              | peak_xp         |  29 | -0.10 | 0.60 |       0.00 |
 | combine_arc_speed         | game_turn_speed |  30 |  0.23 | 0.22 |       0.13 |
 | combine_arc_speed         | game_bend       |  30 |  0.09 | 0.63 |       0.04 |
 | combine_arc_speed         | getoff_speed    |  30 |  0.09 | 0.62 |      -0.06 |
-| combine_arc_speed         | peak_xp         |  30 |  0.31 | 0.10 |       0.14 |
+| combine_arc_speed         | peak_xp         |  30 |  0.28 | 0.13 |       0.17 |
 
 
 Correlation with Combine weight: game_bend -0.34, game_turn_speed -0.36, getoff_speed -0.33, combine_bend -0.21

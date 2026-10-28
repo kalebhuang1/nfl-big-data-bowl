@@ -11,13 +11,13 @@ on even rushes).
 import numpy as np
 import pandas as pd
 
-from common import OUT, load, md, write
+from common import OUT, load, load_xp, md, write
 
 MIN_SNAPS = 100
 COMP = {"getoff": "speed_0p5", "turn": "L2.0_turn_speed"}
 
 S = load("eda_snaps")
-xp = load("eda_xp").groupby(["game_id", "play_id", "nfl_id"]).xp.max().rename("peak_xp").reset_index()
+xp = load_xp().groupby(["game_id", "play_id", "nfl_id"]).xp.max().rename("peak_xp").reset_index()
 S = S.merge(xp, on=["game_id", "play_id", "nfl_id"], how="left").sort_values(["game_id", "play_id"])
 S["half"] = S.groupby("nfl_id").cumcount() % 2
 qual = S.groupby("nfl_id").size().loc[lambda v: v >= MIN_SNAPS].index
@@ -85,4 +85,4 @@ lines = ["# Edge Speed Score\n",
          "## Which weighting? (r across players; out-of-sample = score from odd rushes vs outcome on even rushes)\n",
          md(val, index=False, floatfmt=".2f"), "\n",
          "## Leaderboard\n", md(board, index=False, floatfmt=".2f"), "\n"]
-write("06_speed_score.md", "\n".join(lines))
+write("08_speed_score.md", "\n".join(lines))

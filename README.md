@@ -13,12 +13,13 @@ pressure? Full outline: [`Plans/outline_2026-10-16.pdf`](Plans/outline_2026-10-1
 | `pipeline/build_cache.py` | Raw CSVs → `cache/*.parquet`, plus the pass-rush snap and frame tables |
 | `eda/01_features.py` | Frame and snap features against a pocket proxy (the QB isn't tracked) |
 | `eda/02_link_a_snaps.py` | Rush-level: turning vs. later pressure (landmark design) |
-| `eda/03_xp_frames.py` | Frame-level expected-pressure model and the turning → xP test |
-| `eda/04_player_combine.py` | Player-level and Combine → game correlations |
-| `eda/05_bend_workarounds.py` | Why Combine bend fails; alternative bend / speed definitions |
-| `eda/06_speed_score.py` | Edge Speed Score: get-off + speed through the turn, validated and ranked |
-| `eda/08_ghost_qb.py` | Ghost QB: leakage-safe QB location from pre-snap info; xP rebuilt around it |
-| `eda/07_figures.py` | All figures (fig01–fig10), each built to stand alone, incl. both leaderboards |
+| `eda/03_xp_frames.py` | First expected-pressure model (fixed QB spot) and the turning → xP test |
+| `eda/04_ghost_qb.py` | Ghost QB (leakage-safe QB location) and the **official xP** (ghost QB + STRAIN-style inputs) |
+| `eda/05_strain.py` | STRAIN (Nguyen et al. 2023) without a tracked QB; xP / STRAIN / Rush Threat Score compared |
+| `eda/06_player_combine.py` | Player-level and Combine → game correlations |
+| `eda/07_bend_workarounds.py` | Why Combine bend fails; alternative bend / speed definitions |
+| `eda/08_speed_score.py` | Edge Speed Score: get-off + speed through the turn, validated and ranked |
+| `eda/09_figures.py` | All figures (fig01–fig12), each built to stand alone |
 | `eda/report.md`, `eda/out/`, `eda/fig/` | Write-up, full tables, figures |
 | `Plans/` | Project plan (`plan.md`) and the outline PDF |
 | `Literature/Examples/` | Past Big Data Bowl winners and the STRAIN paper |
@@ -45,7 +46,7 @@ will be committed by accident.
 
 ```bash
 python pipeline/build_cache.py          # once, ~10 min
-cd eda && for f in 0*.py; do python "$f"; done   # ~2 min
+cd eda && for f in 0*.py; do python "$f"; done   # ~6 min
 ```
 
 Needs pandas, pyarrow, numpy, scipy, statsmodels, scikit-learn, lightgbm, matplotlib.

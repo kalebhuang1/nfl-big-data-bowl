@@ -134,6 +134,18 @@ def rel_feats(gd, g_in) -> pd.DataFrame:
                          "d": F.d, "inside": F.inside, "s": F.s, "t": F.t}, index=F.index)
 
 
+RUSH = [F.game_id, F.play_id, F.nfl_id]
+
+
+def strain_feats(X: pd.DataFrame) -> pd.DataFrame:
+    """STRAIN-style inputs (Nguyen, Yurko & Matthews 2023) from the same distances, current and past frames only."""
+    gap_close = -(X.dist - X.dist.groupby(RUSH).shift(1)) / DT          # how fast the gap is shrinking (yd/s)
+    strain = gap_close / np.maximum(X.dist, 1.0)
+    smooth = strain.groupby(RUSH).transform(lambda v: v.rolling(5, min_periods=1).mean())
+    return X.assign(strain=strain, strain_05s=smooth, strain_trend=smooth - smooth.groupby(RUSH).shift(5),
+                    sec_to_qb=(X.dist / np.maximum(gap_close, 0.1)).clip(upper=10))
+
+
 def ghost_for(train_seasons, idx) -> pd.DataFrame:
     m = fit(targets(TG[TG.season.isin(train_seasons)], C_BEST))
     p = predict(m, F.loc[idx])
@@ -156,7 +168,7 @@ for s in seasons:
     X_fixed = rel_feats(np.full(len(F), e.d.median()), np.full(len(F), ((e.yn - e.r_y0) * e.side).median()))
     X_ctx = X_fixed.join(F[[f for f in FEATS if f not in ("t",)]])     # fixed spot + the same pre-snap context
     for name, X in [("fixed spot (current)", X_fixed), ("fixed spot + pre-snap context", X_ctx),
-                    ("ghost QB", X_ghost)]:
+                    ("ghost QB", X_ghost), ("ghost QB + STRAIN features", strain_feats(X_ghost))]:
         mdl = lgb.train(XP, lgb.Dataset(X.loc[tr_idx], F.loc[tr_idx, "y"]), num_boost_round=300)
         p = mdl.predict(X.loc[te_idx])
         oof.setdefault(name, pd.Series(np.nan, index=F.index)).loc[te_idx] = p
@@ -174,6 +186,15 @@ for name, p in oof.items():
                 "median xP 0.1 s before pressure": last.median()})
 sep = pd.DataFrame(sep)
 pd.DataFrame(oof).assign(**{k: F[k] for k in KEY + ["t"]}).to_parquet(CACHE / "eda_xp_ghost.parquet")
+
+# --- 3. held-out ghost location for every frame of every edge rush, snap to play end (used by 05) ------------------
+A = load("eda_frames", KEY + ["t"]).merge(ctx, on=KEY)
+loc = []
+for s in seasons:
+    a = A[A.season == s]
+    p = predict(fit(targets(TG[TG.season != s], C_BEST)), a)
+    loc.append(a[KEY + ["t"]].assign(gd=p.gd.values, g_in=((p.gy - a.r_y0) * a.side).values))
+pd.concat(loc, ignore_index=True).to_parquet(CACHE / "eda_ghost_loc.parquet")
 
 imp = fit(targets(TG, C_BEST))
 gain = pd.DataFrame({k: pd.Series(m.feature_importance("gain"), index=FEATS) for k, m in imp.items()})
@@ -194,4 +215,4 @@ lines = ["# Ghost QB v1\n",
          "Brier:\n", md(res.pivot(index="model", columns="held-out season", values="Brier"), floatfmt=".4f"), "\n",
          "Separation:\n", md(sep, index=False, floatfmt=".3f"), "\n",
          "## Ghost QB inputs by importance (share of gain)\n", md(gain, floatfmt=".2f"), "\n"]
-write("08_ghost_qb.md", "\n".join(lines))
+write("04_ghost_qb.md", "\n".join(lines))

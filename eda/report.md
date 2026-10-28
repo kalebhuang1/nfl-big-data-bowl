@@ -2,7 +2,11 @@
 
 First-pass correlation EDA for the 10/16 outline (`Plans/outline_2026-10-16.pdf`). Everything here uses
 regular-season pass rushes by DE/OLB lined up at `EDGE`: **13,966 rushes, 56 players, 12.1% end in pressure.**
-Full tables are in `eda/out/`, and the code is in `eda/01`–`07` (run in order after `pipeline/build_cache.py`).
+Full tables are in `eda/out/`, and the code is in `eda/01`–`09` (run in order after `pipeline/build_cache.py`).
+
+> **Which "xP"?** Unless a section says otherwise, xP is the **official model**: ghost-QB location plus STRAIN-style
+> inputs, scored on held-out seasons (§3b–3c, `eda/04_ghost_qb.py`). The turning test in §3 still uses the original
+> fixed-spot model from `eda/03_xp_frames.py`.
 
 ---
 
@@ -10,9 +14,9 @@ Full tables are in `eda/out/`, and the code is in `eda/01`–`07` (run in order 
 
 | Question | Answer | Strength |
 |---|---|---|
-| Can we model pressure frame by frame without the QB? | **Yes.** A pocket proxy stands in for the QB, and a frame-level expected-pressure (xP) model reaches AUC 0.84, well calibrated. | 🟢 |
+| Can we model pressure frame by frame without the QB? | **Yes.** A ghost-QB estimate stands in for the QB, and a frame-level expected-pressure (xP) model reaches AUC 0.84–0.85 on held-out seasons, well calibrated. | 🟢 |
 | **Link A:** in games, do better turns go with more pressure? | **Yes, but the driver is *speed through the turn*, not turn tightness.** Tightness alone shows nothing anywhere. | 🟢 |
-| Is that separate from get-off? | **Partly.** Game get-off and game bend correlate 0.5–0.66 across players. Net of get-off, turning still predicts xP (β ≈ 0.5, p < 0.01). | 🟡 |
+| Is that separate from get-off? | **Partly.** Game get-off and game bend correlate 0.5–0.66 across players. Net of get-off, turn speed still predicts xP (β ≈ 0.48, p = 0.01). | 🟡 |
 | **Link B:** 10-yd split → game get-off | **Yes**, r = 0.52 (n = 21); 0.54 with a looser snap minimum (n = 32). | 🟢 |
 | **Link B:** Combine bend drills → game bend | **No.** r ≈ 0 (−0.07, n = 30; 0.00, n = 42). | 🔴 |
 
@@ -107,7 +111,7 @@ xP more than the rusher's starting state would predict?
 - **Both findings say the same thing as §2:** the skill is keeping speed through the arc, not the tightness of the
   arc.
 
-### Ghost QB v1 (`eda/08_ghost_qb.py`)
+### Ghost QB v1 (`eda/04_ghost_qb.py`)
 
 **The idea:** replace the fixed stand-in spot with a predicted QB location at each moment.
 
@@ -122,8 +126,12 @@ xP more than the rusher's starting state would predict?
 | | Fixed spot (current) | Ghost QB |
 |---|---:|---:|
 | Error on held-out sacks, depth / sideways (yd) | 2.91 / 4.84 | 2.84 / 4.38 |
-| xP AUC, held-out seasons (mean of 3) | 0.837 | **0.843** |
+| xP AUC, held-out seasons (mean of 3) | 0.837 | 0.843 |
 | Median peak xP, pressure rushes vs. others | 0.251 vs. 0.089 | 0.265 vs. 0.090 |
+
+Adding STRAIN-style inputs gives the **official xP**: STRAIN now, STRAIN over the last 0.5 s, its trend, and seconds
+to reach the QB at the current pace (current and past frames only). It improves on the ghost-QB model in all three
+held-out seasons: AUC **0.846**, and median peak xP on pressure rushes 0.282 vs. 0.096 on other rushes.
 
 **The gain is small but consistent:** better in all three held-out seasons.
 - **It's not just extra information.** Feeding the same pre-snap context straight into xP *lowers* AUC to 0.831, so
@@ -133,13 +141,68 @@ xP more than the rusher's starting state would predict?
 - **xP still tops out around 0.2–0.3 at the moment of pressure.** That ceiling comes from not seeing the QB's
   movement or the blockers, which no pre-snap estimate can fix.
 
+### STRAIN vs. expected pressure vs. Edge Speed Score (`eda/05_strain.py`)
+
+**What STRAIN is:** a published, model-free pass-rush metric (Nguyen, Yurko & Matthews, *The American Statistician*
+2023): closing speed toward the QB ÷ distance to the QB.
+- **We compute it against the ghost QB.** The QB isn't tracked, so we use the ghost QB location (and, for
+  comparison, the fixed spot).
+- **Distance is floored at 1 yd**, since our QB location is only good to about 2 yd.
+- **It's smoothed over the last 0.5 s.** It only looks at the current and earlier frames, never future ones.
+
+**How STRAIN is built:** it's computed every 0.1 s, then averaged up to a rush score and a player score:
+
+![STRAIN on one rush](fig/fig11_strain_one_rush.png)
+
+**Frame level** (flagging a pressure in the next second, AUC). Smoothing helps STRAIN (0.64 → 0.68), but a trained
+model is much better moment to moment:
+
+| Signal (ghost QB) | AUC |
+|---|---:|
+| Distance only | 0.77 |
+| STRAIN, smoothed | 0.68 |
+| xP, ghost QB | 0.84 |
+| **xP + STRAIN features (official)** | **0.84–0.85** |
+
+**Player level: does a metric measured earlier predict a player's later pressure rate?** This is the paper's key
+test. Two versions:
+- **Halves:** each player's rushes in game order, first half vs. second half (30 players).
+- **Seasons:** one season vs. the next (28 season pairs from 18 players with 50+ rushes in both).
+
+| Metric | Repeatable (odd vs. even) | r with pressure rate | Earlier → later pressure, halves | Earlier → later pressure, seasons |
+|---|---:|---:|---:|---:|
+| Actual pressure rate | 0.77 | – | 0.34 | 0.39 |
+| STRAIN, ghost QB | 0.87 | 0.56 | **0.43** | 0.59 |
+| Peak xP (official) | **0.94** | **0.62** | 0.30 | 0.72 |
+| **Rush Threat Score** (STRAIN + xP blend) | **0.94** | **0.62** | 0.40 | **0.73** |
+| Edge Speed Score | 0.91 | 0.61 | 0.37 | 0.48 |
+
+**Rush Threat Score: our synthesis, inspired by STRAIN.** It's the average of a player's standardized STRAIN and
+standardized peak xP, scaled so 50 = average and 10 points = 1 SD. Each half covers the other's weak spot:
+- **STRAIN** is the best at predicting a player's second half of rushes.
+- **xP** is the best at predicting his next season and at matching current pressure rate.
+
+The blend is at or near the top on every test and never the worst, which makes it the most dependable single player
+outcome we have.
+
+**What holds up:**
+- **The paper's main result replicates without a tracked QB.** In both tests, STRAIN and xP predict a player's future
+  pressure rate at least as well as his own past pressure rate does. In the season test they do much better (0.59
+  and 0.73 vs. 0.39).
+- **Which metric is best is not settled.** The order flips between the two tests, and with 18–30 players the gaps
+  are within noise.
+![STRAIN at the player level](fig/fig12_strain_players.png)
+
+- **The Edge Speed Score is the steadiest from early to later** (0.83) and matches current pressure rate best
+  (0.61). It's weaker at predicting the next season.
+
 ## 4. Player level (30 DE/OLB with 100+ rushes)
 
 **How repeatable is each player number?** (split-half reliability; 1.0 = perfectly repeatable)
 
 | Player metric | Reliability |
 |---|---:|
-| Mean peak xP per rush | **0.98** |
+| Mean peak xP per rush | **0.94** |
 | Get-off speed at 0.5 s | 0.97 |
 | Game bend (first 2 s) | 0.93 |
 | Speed through the turn | 0.89 |
@@ -157,21 +220,21 @@ pressures are too few.
 |---|---:|---:|---|
 | Game get-off → pressure rate | 30 | 0.58 | 0.27 to 0.78 |
 | Game bend → pressure rate | 30 | 0.46 | 0.12 to 0.70 |
-| Game turn speed → mean peak xP | 30 | **0.66** | 0.39 to 0.82 |
+| Game turn speed → mean peak xP | 30 | **0.60** | 0.31 to 0.79 |
 | Game turn tightness → pressure rate | 30 | −0.06 | −0.41 to 0.30 |
 | *Outline:* game get-off → game turn speed | 30 | 0.56 | 0.25 to 0.76 |
 
-**Separately from get-off?** With both in one model, **turn speed predicts peak xP** (β = 0.56, p = 0.003) and get-off
+**Separately from get-off?** With both in one model, **turn speed predicts peak xP** (β = 0.48, p = 0.013) and get-off
 adds little. For realized pressure rate it's the reverse: get-off wins (β = 0.43, p = 0.03) and turn speed isn't
 significant (p = 0.16). With 30 players and a noisy outcome, that's a power problem, which is another reason to use xP.
 
 **Eye test.** Ranking the 30 players by speed through the turn puts Chop Robinson, Byron Young and Will Anderson at
-the top. Rank agreement with expected pressure is 0.66 and with real pressure rate 0.45 (Spearman). Full table:
+the top. Rank agreement with expected pressure is 0.58 and with real pressure rate 0.45 (Spearman). Full table:
 `eda/out/leaderboard.csv`.
 
 ![Leaderboard](fig/fig09_leaderboard.png)
 
-### Edge Speed Score (`eda/06_speed_score.py`)
+### Edge Speed Score (`eda/08_speed_score.py`)
 
 One number per rusher: get-off (speed 0.5 s after the snap) and speed through the turn, **weighted equally**.
 - **Shrinkage:** each component is first pulled slightly toward the group average for players with few rushes.
@@ -184,8 +247,8 @@ One number per rusher: get-off (speed 0.5 s after the snap) and speed through th
 | Weighting | r with xP | r with pressure rate | Out of sample: score from odd rushes vs. pressure on even rushes |
 |---|---:|---:|---:|
 | Get-off only | 0.49 | 0.58 | 0.54 |
-| **Equal (Edge Speed Score)** | **0.65** | **0.62** | **0.57** |
-| Turn speed only | 0.66 | 0.51 | 0.47 |
+| **Equal (Edge Speed Score)** | **0.63** | **0.62** | **0.57** |
+| Turn speed only | 0.61 | 0.51 | 0.47 |
 
 **Top 5:** Chop Robinson (75), Will Anderson (67), Jack Sawyer (60, only 127 rushes), YaYa Diaby (58) and Will
 McDonald (58).
@@ -203,7 +266,7 @@ McDonald (58).
 | ⋯ body control drill | 28 | −0.16 | −0.50 to 0.23 |
 | ⋯ composite of all three | 30 | −0.07 | −0.42 to 0.30 |
 | **10-yd split → game get-off** | 21 | **0.52** | 0.11 to 0.77 |
-| 10-yd split → mean peak xP | 21 | 0.46 | 0.04 to 0.75 |
+| 10-yd split → mean peak xP | 21 | 0.53 | 0.13 to 0.78 |
 | Combine bend composite → pressure rate | 30 | −0.02 | −0.38 to 0.34 |
 
 - **The three drills agree with each other** (r = 0.31–0.52 across ~110 DL). They measure *something* consistent; it
@@ -233,7 +296,7 @@ blockers aren't tracked. Unsupervised clustering of rush paths is the next step 
 
 ## 7. Why Combine bend fails, and what to try instead
 
-`eda/05_bend_workarounds.py` (tests) and `eda/07_figures.py` (all figures). 176 Combine × game tests were run, so about 9
+`eda/07_bend_workarounds.py` (tests) and `eda/09_figures.py` (all figures). 176 Combine × game tests were run, so about 9
 would hit p < 0.05 by chance. At n = 30, |r| ≥ 0.36 is needed for p < 0.05 (0.43 at n = 21).
 
 **In games, the part of bend that matters is speed.** Lateral acceleration = speed × turning rate. Split those apart
@@ -262,11 +325,11 @@ and only speed tracks pressure:
 
 | Workaround tried | Result |
 |---|---|
-| Game side: speed through the turn instead of lateral accel | ✅ Reliability 0.89; r = 0.66 with xP. Speed at drill-like radii (3–8 yd): reliability 0.91, r = 0.62. |
+| Game side: speed through the turn instead of lateral accel | ✅ Reliability 0.89; r = 0.60 with xP. Speed at drill-like radii (3–8 yd): reliability 0.91, r = 0.58. |
 | Game side: upper envelope (95th/99th pct lateral accel) as "capacity" | Reliable (0.80–0.83), but drills still don't predict it |
 | Combine side: speed through the arc in each drill | ❌ r ≈ 0.1–0.25. The pass rush drill's *minimum* arc speed reaches 0.28–0.39 (lead only) |
 | Combine side: speed lost per unit of curvature | ❌ Null. The game version is also unreliable (0.56) |
-| Combine side: **10-yd split** | ✅ **r = 0.65 with game bend**, 0.44 with turn speed, 0.46 with xP (n = 21). Barely changes after adjusting for weight (0.61). |
+| Combine side: **10-yd split** | ✅ **r = 0.65 with game bend**, 0.44 with turn speed, 0.53 with xP (n = 21). Barely changes after adjusting for weight (0.61). |
 
 **What the scorecard means:** in games, "bend" mostly measures how fast a rusher is moving when he turns. Game bend
 correlates 0.77 with top speed in the first 2.5 s. A burst test predicts that; tight low-speed agility drills don't.
@@ -277,7 +340,7 @@ of the question.
 
 1. **Reframe "turn tight" as "keep speed through the turn."** Tightness is null in every analysis. Speed through the
    arc (and lateral acceleration, which is speed × turning rate) is what works.
-2. **Build on the xP model.** It already works with the pocket proxy. It gives a player outcome with 0.98
+2. **Build on the xP model.** It already works with the pocket proxy. It gives a player outcome with 0.94
    reliability, and it answers the former winner's causal ask directly: turning at speed toward the QB raises xP.
 3. **Link B is the weak link.** Combine bend doesn't predict game bend. Options, in order of preference:
    - Lead with get-off (10-yd split → game get-off → xP), which does carry over.

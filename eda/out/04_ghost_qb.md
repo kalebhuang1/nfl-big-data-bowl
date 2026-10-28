@@ -37,6 +37,7 @@ By season:
 | fixed spot (current)          |  0.841 |  0.838 |  0.832 |  0.837 |
 | fixed spot + pre-snap context |  0.834 |  0.838 |  0.822 |  0.831 |
 | ghost QB                      |  0.849 |  0.844 |  0.836 |  0.843 |
+| ghost QB + STRAIN features    |  0.851 |  0.847 |  0.839 |  0.846 |
 
 
 Brier:
@@ -46,6 +47,7 @@ Brier:
 | fixed spot (current)          | 0.0394 | 0.0441 | 0.0412 |
 | fixed spot + pre-snap context | 0.0405 | 0.0447 | 0.0424 |
 | ghost QB                      | 0.0393 | 0.0439 | 0.0409 |
+| ghost QB + STRAIN features    | 0.0392 | 0.0437 | 0.0410 |
 
 
 Separation:
@@ -55,6 +57,7 @@ Separation:
 | fixed spot (current)          |                             0.251 |                          0.089 |                             0.194 |
 | fixed spot + pre-snap context |                             0.202 |                          0.062 |                             0.154 |
 | ghost QB                      |                             0.265 |                          0.090 |                             0.199 |
+| ghost QB + STRAIN features    |                             0.282 |                          0.096 |                             0.199 |
 
 
 ## Ghost QB inputs by importance (share of gain)

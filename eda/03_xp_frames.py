@@ -80,4 +80,4 @@ lines = ["# Frame-level expected pressure with a pocket proxy\n",
          md(by_bin, floatfmt=".2f"), "\n",
          "Regression of Δ xP on turning (SEs clustered by game):\n", md(fits, floatfmt=".3f"), "\n"]
 write("03_xp_frames.md", "\n".join(lines))
-F[KEY + ["t", "xp"]].to_parquet(CACHE / "eda_xp.parquet")
+F[KEY + ["t", "xp"]].to_parquet(CACHE / "eda_xp_fixed.parquet")     # baseline; 04 builds the official xP
