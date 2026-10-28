@@ -1,8 +1,8 @@
 # EDA: does turning ability lead to pressure, and does the Combine see it?
 
-First-pass correlation EDA for the 10/16 outline (`outline_2026-10-16.pdf`). Everything here uses
+First-pass correlation EDA for the 10/16 outline (`Plans/outline_2026-10-16.pdf`). Everything here uses
 regular-season pass rushes by DE/OLB lined up at `EDGE`: **13,966 rushes, 56 players, 12.1% end in pressure.**
-Full tables are in `eda/out/`, and the code is in `eda/01`–`04` (run in order after `pipeline/build_cache.py`).
+Full tables are in `eda/out/`, and the code is in `eda/01`–`07` (run in order after `pipeline/build_cache.py`).
 
 ---
 
@@ -207,7 +207,7 @@ blockers aren't tracked. Unsupervised clustering of rush paths is the next step 
 
 ## 7. Why Combine bend fails, and what to try instead
 
-`eda/05_bend_workarounds.py` (tests) and `eda/06_figures.py` (all figures). 176 Combine × game tests were run, so about 9
+`eda/05_bend_workarounds.py` (tests) and `eda/07_figures.py` (all figures). 176 Combine × game tests were run, so about 9
 would hit p < 0.05 by chance. At n = 30, |r| ≥ 0.36 is needed for p < 0.05 (0.43 at n = 21).
 
 **In games, the part of bend that matters is speed.** Lateral acceleration = speed × turning rate. Split those apart

@@ -1,7 +1,7 @@
 # Project plan — Now / Next / Later
 
 **As of 2026-10-28. Submission deadline: 2027-01-06, 23:59 UTC — ~10 weeks out.**
-Context: [`eda/report.md`](eda/report.md) (first-pass correlation EDA), [`outline_2026-10-16.pdf`](outline_2026-10-16.pdf) (original question).
+Context: [`eda/report.md`](../eda/report.md) (first-pass correlation EDA), [`outline_2026-10-16.pdf`](outline_2026-10-16.pdf) (original question).
 
 ---
 

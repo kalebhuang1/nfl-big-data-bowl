@@ -2,7 +2,7 @@
 
 **Question:** Can Combine tracking show which edge rushers can turn toward the quarterback without losing speed,
 separately from how fast they get off the ball? And does that ability carry over to NFL games and lead to faster
-pressure? Full outline: [`outline_2026-10-16.pdf`](outline_2026-10-16.pdf).
+pressure? Full outline: [`Plans/outline_2026-10-16.pdf`](Plans/outline_2026-10-16.pdf).
 
 **Current status:** first-pass correlation EDA. Read [`eda/report.md`](eda/report.md).
 
@@ -19,6 +19,8 @@ pressure? Full outline: [`outline_2026-10-16.pdf`](outline_2026-10-16.pdf).
 | `eda/06_speed_score.py` | Edge Speed Score: get-off + speed through the turn, validated and ranked |
 | `eda/07_figures.py` | All figures (fig01–fig10), each built to stand alone, incl. both leaderboards |
 | `eda/report.md`, `eda/out/`, `eda/fig/` | Write-up, full tables, figures |
+| `Plans/` | Project plan (`plan.md`) and the outline PDF |
+| `Literature/Examples/` | Past Big Data Bowl winners and the STRAIN paper |
 | `notes/data_facts.md` | Data quirks and measurement conventions carried over from feasibility |
 
 ## Getting the data
