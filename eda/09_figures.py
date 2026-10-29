@@ -567,8 +567,9 @@ frame(fig, "STRAIN as a player score: it tracks pressure and helps predict a pla
 # --- fig13: film comparison, one snap, two edge rushers ----------------------------------------------------------------
 # 2024 Week 17, Rams vs Cardinals, Q2 1:56, 3rd & 6: both Rams edges are tracked on the same snap (same dropback,
 # protection and QB). Picked from out/film_shortlist.csv (eda/11) and checked on film: Verse wins one-on-one; Young is
-# chipped by a TE (the TE isn't a tracked player, so only film shows it).
-GID, PID, WIN = 2024122802, 1926, 2.5
+# chipped by a TE (the TE isn't a tracked player, so only film shows it). Verse's pressure flushes Murray out of the
+# pocket; the ghost QB (pre-snap inputs only) can't follow a scrambling QB, so the figure stops at the pressure.
+GID, PID, WIN = 2024122802, 1926, 2.3
 RUSH = {57140: ("Jared Verse", BLUE), 55942: ("Byron Young", ORANGE)}
 snap = load("pass_rush_snaps", KEY + ["play_direction", "game_clock", "down", "yards_to_go", "play_description"]).query(
     "game_id == @GID and play_id == @PID")
@@ -586,7 +587,7 @@ for n, (name, color) in RUSH.items():
     k = pd.DataFrame([{"game_id": GID, "play_id": PID, "nfl_id": n}])
     row = S.merge(k, on=KEY).iloc[0]
     fr = F.merge(k, on=KEY).merge(X, on=KEY + ["t"], how="left")
-    fr = fr[fr.t <= (row.time_to_pressure if row.pressure else WIN) + 1e-9]   # stop at the pressure
+    fr = fr[fr.t <= WIN + 1e-9]
     toward_ball = np.sign(mid - u0[n])
     fr["u"] = u0[n] + toward_ball * fr.inside - mid
     ax.plot(fr.u, fr.d, color=color, lw=2.8, zorder=3)
@@ -628,15 +629,15 @@ ax.set_aspect("equal")
 ax.grid(color=GRID, lw=0.5)
 ax.set_xlabel("yards across the field (view from behind the defense)")
 ax.set_ylabel("yards past the line of scrimmage")
-ax.set_title(f"Both paths, snap to the pressure / {WIN:.1f} s (dots every 0.5 s)")
+ax.set_title(f"Both paths, snap to Verse's pressure at {WIN:.1f} s (dots every 0.5 s)")
 a_s.axvspan(1.0, 2.0, color=GRID, alpha=0.6, lw=0)
 a_s.text(1.5, 0.4, "the arc", ha="center", fontsize=8.5, color=INK2)
-a_s.set_xlim(0, WIN + 0.35)
+a_s.set_xlim(0, WIN + 0.75)
 a_s.set_ylim(0, 7.5)
 a_s.set_ylabel("speed (yd/s)")
 a_s.set_title("Speed: one keeps building through the arc, one stalls")
 a_s.grid(axis="y", color=GRID, lw=0.6)
-a_x.set_xlim(0, WIN + 0.35)
+a_x.set_xlim(0, WIN + 0.75)
 a_x.set_ylim(0, None)
 a_x.set_xlabel("seconds after the snap")
 a_x.set_ylabel("expected pressure (%)")
@@ -648,5 +649,6 @@ frame(fig, "Same snap, two edge rushers: the one who keeps his speed through the
       "(Kyler Murray, incomplete). Same dropback, protection and QB for both rushers. Left: their paths. Right: speed "
       "and expected pressure over time.",
       XP_DEF + " Speed through the turn = average speed while turning toward the QB in the first 2.0 s. Young's chip "
-      "is from film (the TE isn't a tracked player). Picked from a shortlist of same-game fast vs slow rushes on "
+      "is from film (the TE isn't a tracked player). Verse's pressure flushes Murray out of the pocket; the ghost QB "
+      "uses only pre-snap information and can't follow a scrambling QB, so the figure stops at the pressure. Picked from a shortlist of same-game fast vs slow rushes on "
       "clean dropbacks (eda/out/film_shortlist.csv) and checked on film.", "fig13_film_comparison.png")

@@ -148,6 +148,10 @@ past pressure rate at predicting future pressure. The ranking between them shift
   *hides* the effect: on verified one-on-ones, turn speed → pressure is +9.9 pp/SD vs. +3.5 overall. So the headline
   is conservative. **For the writeup, one sentence is enough; don't make it a section.** RB chips and QB movement
   can't be seen and are a limitation.
+- **The ghost QB can't follow a QB who leaves the pocket.** It uses pre-snap information only (to avoid leakage), and
+  scramble-then-throw plays aren't labeled in the data. This affects xP and STRAIN after the QB moves, not the
+  headline result: pressure itself is the NFL's label, computed with the real QB location. Frame xP as "threat to
+  the pocket"; flushing the QB is often the rusher winning.
 - **We can't see blockers.** A rusher who has beaten his tackle is *able* to turn at speed, so turn speed is partly
   a symptom of winning the rep. Landmarks fix the time order, but not this.
 - **Small n at the Combine** (21–30 players). With 176 Combine × game tests run, about 9 would hit p < .05 by
