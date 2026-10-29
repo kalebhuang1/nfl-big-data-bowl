@@ -143,6 +143,11 @@ past pressure rate at predicting future pressure. The ranking between them shift
   or adding path-type fixed effects. Turn speed goes from +3.5 to +3.6 to +3.7 pp/SD. Stunts themselves can't be
   reliably identified from the edge's own path, so we don't try to label them.
 - **Quick throws** are already excluded by the landmark design (rushes must be alive at T).
+- **Play types (chips, stunts, scrambles), `11`.** Film shows single plays are shaped by TE/RB chips, stunts and
+  QB movement. Where tracking can see them (a tracked TE or DL partner, about 8% of rushes), they add noise that
+  *hides* the effect: on verified one-on-ones, turn speed → pressure is +9.9 pp/SD vs. +3.5 overall. So the headline
+  is conservative. **For the writeup, one sentence is enough; don't make it a section.** RB chips and QB movement
+  can't be seen and are a limitation.
 - **We can't see blockers.** A rusher who has beaten his tackle is *able* to turn at speed, so turn speed is partly
   a symptom of winning the rep. Landmarks fix the time order, but not this.
 - **Small n at the Combine** (21–30 players). With 176 Combine × game tests run, about 9 would hit p < .05 by
@@ -169,6 +174,7 @@ past pressure rate at predicting future pressure. The ranking between them shift
 | fig10 | Edge Speed Score leaderboard (with Rush Threat, STRAIN, xP, pressure ranks) |
 | fig11 | STRAIN on one rush |
 | fig12 | STRAIN and Rush Threat at the player level |
+| fig13 | Film comparison, same snap (Rams vs. Cardinals, 2024 Wk 17, Q2 1:56): Verse keeps speed through the arc and gets pressure; Young is chipped and stalls |
 
 ## Open items
 

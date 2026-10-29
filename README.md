@@ -21,6 +21,7 @@ pressure? Full outline: [`Plans/outline_2026-10-16.pdf`](Plans/outline_2026-10-1
 | `eda/08_speed_score.py` | Edge Speed Score: get-off + speed through the turn, validated and ranked |
 | `eda/09_figures.py` | All figures (fig01–fig12), each built to stand alone |
 | `eda/10_combine_link.py` | Combine → games, strengthened: all DL, vs. draft position, mediation |
+| `eda/11_chips_and_film.py` | TE chip and stunt detection, robustness to play type, film charting list of fast vs. slow pairs |
 | `eda/report.md`, `eda/out/`, `eda/fig/` | Project notes, full tables, figures |
 | `Plans/` | Project plan (`plan.md`) and the outline PDF |
 | `Literature/Examples/` | Past Big Data Bowl winners and the STRAIN paper |

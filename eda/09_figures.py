@@ -1,5 +1,5 @@
 """Presentation figures (run after 01-08). Each figure is meant to stand alone: the headline states the takeaway,
-the subtitle says what is plotted, and the footnote defines terms and the sample. Writes eda/fig/fig01-fig12."""
+the subtitle says what is plotted, and the footnote defines terms and the sample. Writes eda/fig/fig01-fig13."""
 import textwrap
 
 import matplotlib.pyplot as plt
@@ -563,3 +563,90 @@ frame(fig, "STRAIN as a player score: it tracks pressure and helps predict a pla
       "peak xP (50 = average, 10 points = 1 SD); it is never the worst on any test. With 18–30 players the order of "
       "the movement-based metrics is not reliable; the consistent result is that they match or beat past pressure "
       "rate, as the STRAIN paper found. Players with 100+ edge rushes (left). " + SAMPLE, "fig12_strain_players.png")
+
+# --- fig13: film comparison, one snap, two edge rushers ----------------------------------------------------------------
+# 2024 Week 17, Rams vs Cardinals, Q2 1:56, 3rd & 6: both Rams edges are tracked on the same snap (same dropback,
+# protection and QB). Picked from out/film_shortlist.csv (eda/11) and checked on film: Verse wins one-on-one; Young is
+# chipped by a TE (the TE isn't a tracked player, so only film shows it).
+GID, PID, WIN = 2024122802, 1926, 2.5
+RUSH = {57140: ("Jared Verse", BLUE), 55942: ("Byron Young", ORANGE)}
+snap = load("pass_rush_snaps", KEY + ["play_direction", "game_clock", "down", "yards_to_go", "play_description"]).query(
+    "game_id == @GID and play_id == @PID")
+y0 = load("pass_rush_frames", KEY + ["y", "event"]).query(
+    "game_id == @GID and play_id == @PID and event == 'ball_snap'").drop_duplicates(KEY).set_index("nfl_id").y
+right = snap.play_direction.iat[0] == "right"
+u0 = {n: (y0[n] if right else 53.3 - y0[n]) for n in RUSH}          # + = toward the offense's left
+mid = np.mean(list(u0.values()))
+tl = S[S[T + "turn_speed"].notna()][T + "turn_speed"]
+fig = plt.figure(figsize=(13, 8.6))
+gs = fig.add_gridspec(2, 2, width_ratios=[1.15, 1], top=0.83, bottom=0.14, left=0.06, right=0.98, hspace=0.45,
+                      wspace=0.2)
+ax, a_s, a_x = fig.add_subplot(gs[:, 0]), fig.add_subplot(gs[0, 1]), fig.add_subplot(gs[1, 1])
+for n, (name, color) in RUSH.items():
+    k = pd.DataFrame([{"game_id": GID, "play_id": PID, "nfl_id": n}])
+    row = S.merge(k, on=KEY).iloc[0]
+    fr = F.merge(k, on=KEY).merge(X, on=KEY + ["t"], how="left")
+    fr = fr[fr.t <= (row.time_to_pressure if row.pressure else WIN) + 1e-9]   # stop at the pressure
+    toward_ball = np.sign(mid - u0[n])
+    fr["u"] = u0[n] + toward_ball * fr.inside - mid
+    ax.plot(fr.u, fr.d, color=color, lw=2.8, zorder=3)
+    half = fr[(np.round(fr.t * 10) % 5 == 0) & (fr.t > 0)]
+    ax.scatter(half.u, half.d, s=30, color=color, edgecolor=SURF, lw=1, zorder=4)
+    for _, h in half[np.round(half.t * 10) % 10 == 0].iterrows():
+        ax.annotate(f"{h.t:.0f} s", (h.u, h.d), xytext=(8 * toward_ball, 0), textcoords="offset points",
+                    fontsize=8, color=INK2, va="center", ha="left" if toward_ball > 0 else "right")
+    pct = (tl < row[T + "turn_speed"]).mean()
+    rank = f"faster than {pct:.0%}" if pct >= 0.5 else f"slower than {1 - pct:.0%}"
+    lab = f"{name}\n{row[T + 'turn_speed']:.1f} yd/s through the turn\n({rank} of edge rushes)"
+    ax.text(9.6 * -toward_ball, -1.0, lab, fontsize=8.5, color=color, weight="bold", va="top",
+            ha="left" if toward_ball > 0 else "right")
+    if n == 57140:
+        gq = GL.merge(k, on=KEY)
+        gq = gq[(gq.t > 0) & (gq.t <= row.time_to_pressure + 1e-9)]
+        gu = u0[n] + toward_ball * gq.g_in - mid
+        ax.plot(gu, gq.gd, color=INK2, lw=1.2, ls="--", zorder=2)
+        ax.scatter([gu.iloc[-1]], [gq.gd.iloc[-1]], marker="*", s=230, color=INK, zorder=5)
+        ax.annotate("ghost QB at the pressure\n(dashed: estimated drop)", (gu.iloc[-1], gq.gd.iloc[-1]),
+                    xytext=(-14, -4), textcoords="offset points", fontsize=8, color=INK2, ha="right", va="center")
+        ax.annotate(f"pressure at {row.time_to_pressure:.1f} s", (fr.u.iloc[-1], fr.d.iloc[-1]), xytext=(10, 6),
+                    textcoords="offset points", fontsize=8.5, color=color, weight="bold", ha="left")
+    else:
+        stall = fr[fr.t.between(1.4, 2.1)]
+        ax.annotate("chipped by a TE:\nspeed stalls at 2.4–2.5 yd/s", (stall.u.mean(), stall.d.mean()),
+                    xytext=(40, 34), textcoords="offset points", fontsize=8.5, color=color, ha="left",
+                    arrowprops=dict(arrowstyle="-", color=color, lw=0.8))
+    a_s.plot(fr.t, fr.s, color=color, lw=2.4)
+    end = " (pressure)" if row.pressure else ""
+    a_s.annotate(name.split()[1] + end, (fr.t.iloc[-1], fr.s.iloc[-1]), xytext=(4, 0), textcoords="offset points",
+                 fontsize=8.5, color=color, weight="bold", va="center")
+    a_x.plot(fr.t, 100 * fr.xp, color=color, lw=2.4)
+ax.axhline(0, color=INK2, lw=1)
+ax.text(0, 0.25, "line of scrimmage", fontsize=8, color=INK2, ha="center")
+ax.set_xlim(-10, 10)
+ax.set_ylim(-3.5, 11)
+ax.set_aspect("equal")
+ax.grid(color=GRID, lw=0.5)
+ax.set_xlabel("yards across the field (view from behind the defense)")
+ax.set_ylabel("yards past the line of scrimmage")
+ax.set_title(f"Both paths, snap to the pressure / {WIN:.1f} s (dots every 0.5 s)")
+a_s.axvspan(1.0, 2.0, color=GRID, alpha=0.6, lw=0)
+a_s.text(1.5, 0.4, "the arc", ha="center", fontsize=8.5, color=INK2)
+a_s.set_xlim(0, WIN + 0.35)
+a_s.set_ylim(0, 7.5)
+a_s.set_ylabel("speed (yd/s)")
+a_s.set_title("Speed: one keeps building through the arc, one stalls")
+a_s.grid(axis="y", color=GRID, lw=0.6)
+a_x.set_xlim(0, WIN + 0.35)
+a_x.set_ylim(0, None)
+a_x.set_xlabel("seconds after the snap")
+a_x.set_ylabel("expected pressure (%)")
+a_x.set_title("Expected pressure")
+a_x.grid(axis="y", color=GRID, lw=0.6)
+dn = {1: "1st", 2: "2nd", 3: "3rd", 4: "4th"}[int(snap.down.iat[0])]
+frame(fig, "Same snap, two edge rushers: the one who keeps his speed through the arc gets home",
+      f"Rams vs Cardinals, 2024 Week 17, Q2 {snap.game_clock.iat[0].lstrip('0')}, {dn} & {snap.yards_to_go.iat[0]} "
+      "(Kyler Murray, incomplete). Same dropback, protection and QB for both rushers. Left: their paths. Right: speed "
+      "and expected pressure over time.",
+      XP_DEF + " Speed through the turn = average speed while turning toward the QB in the first 2.0 s. Young's chip "
+      "is from film (the TE isn't a tracked player). Picked from a shortlist of same-game fast vs slow rushes on "
+      "clean dropbacks (eda/out/film_shortlist.csv) and checked on film.", "fig13_film_comparison.png")
