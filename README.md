@@ -4,7 +4,7 @@
 separately from how fast they get off the ball? And does that ability carry over to NFL games and lead to faster
 pressure? Full outline: [`Plans/outline_2026-10-16.pdf`](Plans/outline_2026-10-16.pdf).
 
-**Current status:** first-pass correlation EDA. Read [`eda/report.md`](eda/report.md).
+**Current status:** EDA done; project notes (what we built, key numbers, caveats) are in [`eda/report.md`](eda/report.md).
 
 ## Layout
 
@@ -20,7 +20,7 @@ pressure? Full outline: [`Plans/outline_2026-10-16.pdf`](Plans/outline_2026-10-1
 | `eda/07_bend_workarounds.py` | Why Combine bend fails; alternative bend / speed definitions |
 | `eda/08_speed_score.py` | Edge Speed Score: get-off + speed through the turn, validated and ranked |
 | `eda/09_figures.py` | All figures (fig01–fig12), each built to stand alone |
-| `eda/report.md`, `eda/out/`, `eda/fig/` | Write-up, full tables, figures |
+| `eda/report.md`, `eda/out/`, `eda/fig/` | Project notes, full tables, figures |
 | `Plans/` | Project plan (`plan.md`) and the outline PDF |
 | `Literature/Examples/` | Past Big Data Bowl winners and the STRAIN paper |
 | `notes/data_facts.md` | Data quirks and measurement conventions carried over from feasibility |
