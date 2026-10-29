@@ -20,6 +20,7 @@ pressure? Full outline: [`Plans/outline_2026-10-16.pdf`](Plans/outline_2026-10-1
 | `eda/07_bend_workarounds.py` | Why Combine bend fails; alternative bend / speed definitions |
 | `eda/08_speed_score.py` | Edge Speed Score: get-off + speed through the turn, validated and ranked |
 | `eda/09_figures.py` | All figures (fig01–fig12), each built to stand alone |
+| `eda/10_combine_link.py` | Combine → games, strengthened: all DL, vs. draft position, mediation |
 | `eda/report.md`, `eda/out/`, `eda/fig/` | Project notes, full tables, figures |
 | `Plans/` | Project plan (`plan.md`) and the outline PDF |
 | `Literature/Examples/` | Past Big Data Bowl winners and the STRAIN paper |
@@ -46,7 +47,7 @@ will be committed by accident.
 
 ```bash
 python pipeline/build_cache.py          # once, ~10 min
-cd eda && for f in 0*.py; do python "$f"; done   # ~6 min
+cd eda && for f in [0-9][0-9]_*.py; do python "$f"; done   # ~6 min
 ```
 
 Needs pandas, pyarrow, numpy, scipy, statsmodels, scikit-learn, lightgbm, matplotlib.

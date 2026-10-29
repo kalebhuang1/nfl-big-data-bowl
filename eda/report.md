@@ -1,7 +1,7 @@
 # Project notes: edge rushers, speed through the turn, and the Combine
 
 The running record of what we've built and found, and the numbers we'll need for the writeup. Full tables are
-in `eda/out/`, figures in `eda/fig/`, and code in `eda/01`–`09` (run in order after `pipeline/build_cache.py`).
+in `eda/out/`, figures in `eda/fig/`, and code in `eda/01`–`10` (run in order after `pipeline/build_cache.py`).
 
 **Sample:** regular-season pass rushes by DE/OLB lined up at `EDGE`, 2023–25. That's 13,966 rushes from
 56 players; 12.1% end in pressure. Player-level results use the 30 players with 100+ rushes.
@@ -14,7 +14,8 @@ in `eda/out/`, figures in `eda/fig/`, and code in `eda/01`–`09` (run in order 
    and expected pressure (xP) scores AUC 0.85 on held-out seasons.
 2. **What predicts pressure is speed through the turn, not how tight the turn is.** Tightness is null everywhere.
 3. **Turn speed is related to get-off but adds to it.** Together they form the **Edge Speed Score**.
-4. **The Combine's 10-yd split carries over to games** (get-off, turn speed, xP). **The bend drills don't** (r ≈ 0).
+4. **The Combine's 10-yd split carries over to games** across 60 DL, adds information beyond draft position, and
+   reaches pressure partly *through* game get-off and turn speed. **The bend drills don't carry over** (r ≈ 0).
 5. **Coaching takeaway (null result):** the drills test tight, slow turns. Game turns are wide arcs taken at speed.
    So bend-drill scores shouldn't be read as in-game bend.
 
@@ -29,6 +30,7 @@ in `eda/out/`, figures in `eda/fig/`, and code in `eda/01`–`09` (run in order 
 | **xP (official)** | LightGBM probability of pressure in the next 1.0 s. Inputs: the rusher's position and motion relative to the ghost QB, plus STRAIN features. Scored on held-out seasons. | `04` |
 | **STRAIN** | Nguyen, Yurko & Matthews (2023): closing speed ÷ distance to the QB, computed against the ghost QB. Distance is floored at 1 yd and the value is smoothed over the last 0.5 s. | `05` |
 | **Rush Threat Score** | Our synthesis inspired by STRAIN: the average of z(STRAIN) and z(peak xP), on a 50 ± 10 scale. | `05` |
+| **Combine link** | 10-yd split → game get-off for all DL, out-of-sample comparison against draft position, and mediation (Combine → movement → pressure) with bootstrap CIs. | `10` |
 | **Edge Speed Score** | Equal-weight get-off (speed at 0.5 s) + turn speed (mean speed while turning, first 2.0 s). Each is shrunk toward the group mean by about 5–6 rushes, then scaled to 50 ± 10. | `08` |
 
 Turn speed is the *average speed during the turning frames* (heading change ≥ 20°/s inside, at ≥ 3 yd/s, past the
@@ -106,8 +108,27 @@ past pressure rate at predicting future pressure. The ranking between them shift
 | Bend drill composite (hoop / pass rush / body control) → game bend | 30 | −0.07 |
 | Bend drill composite → pressure rate | 30 | −0.02 |
 
+**Strengthened version (`10`):** all DL with 50+ rushes, n = 60.
+
+- **10-yd split → game get-off: r = 0.40 (95% CI 0.17–0.59), comparing each player within his position.** It holds
+  after controlling for weight (β = 0.39, p = 0.03).
+  - The pooled r of 0.67 is inflated, because edges are simply faster than DTs. Don't cite it.
+  - Edges alone: r = 0.41 (n = 29). Interior alone: r = 0.49 (n = 31).
+- **The split adds information beyond draft position.** It barely affects where players are drafted (r = 0.21 with
+  draft pick).
+  - Fit on two draft classes, predict the third, for game get-off: position only 0.57, draft pick 0.69, pick + 10-yd
+    split **0.75** (β = 0.36, p = 0.04).
+  - For pressure rate, the split adds nothing beyond draft pick out of sample (0.60 vs. 0.59).
+- **Mediation: about half the Combine → pressure link runs through game movement.**
+  - All DL, 10-yd split → get-off → pressure rate: total 0.40 (0.04 to 0.71), indirect 0.20 (−0.01 to 0.45).
+  - Edges, 10-yd split → get-off → turn speed → peak xP: total 0.60 (0.30 to 0.83), indirect 0.27 (−0.05 to 0.60),
+    mostly through turn speed.
+  - The direction is consistent in both samples, but the indirect paths are underpowered (n = 21 for edges).
 - **The drills agree with each other** (r = 0.31–0.52 across ~110 DL), so they measure something consistent. It
   just isn't game bend.
+- **Even the most game-like drill shows nothing.** Run-and-club turns at about 6.6 yd radius and 3.8 yd/s, close to
+  game turns, but a first rough metric shows no link to game traits (|r| < 0.3, n = 29). It would need proper
+  segmentation of the drill phases before it's a fair test.
 - **The difference is the kind of turn.** Game turns: radius about 7 yd at 4.0 yd/s. Drills: hoop 2.7 yd, body
   control 3.4 yd, pass rush drill 5.2 yd at 4.4 yd/s.
 - **One weak lead:** the pass rush drill's minimum arc speed correlates 0.28–0.39 with game traits, but it doesn't
