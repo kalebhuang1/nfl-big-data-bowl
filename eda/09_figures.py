@@ -1,5 +1,5 @@
 """Presentation figures (run after 01-08). Each figure is meant to stand alone: the headline states the takeaway,
-the subtitle says what is plotted, and the footnote defines terms and the sample. Writes eda/fig/fig01-fig13."""
+the subtitle says what is plotted, and the footnote defines terms and the sample. Writes eda/fig/fig01-fig14."""
 import textwrap
 
 import matplotlib.pyplot as plt
@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 
-from common import FIG, KEY, OUT, POCKET_DEPTH, POCKET_INSIDE, load, load_xp
+from common import DEAD_AFTER, FIG, KEY, OUT, POCKET_DEPTH, POCKET_INSIDE, load, load_xp
 
 BLUE, ORANGE, AQUA, YELLOW = "#2a78d6", "#eb6834", "#1baf7a", "#eda100"
 INK, INK2, MUTED, GRID, SURF = "#0b0b0b", "#52514e", "#8a8984", "#e4e3df", "#fcfcfb"
@@ -83,6 +83,9 @@ ax.text(3.95, g[.1].iloc[-1] - 0.1, "shading: middle 50% / 80% of plays", color=
         va="top")
 ax.axvspan(0, 1.7, color=GRID, alpha=0.5, lw=0)
 ax.text(0.85, g[.9].max(), "almost no sacks or pressures\nhappen this early, so the model\nholds one guess here",
+        fontsize=8, color=INK2, ha="center", va="top")
+ax.axvspan(DEAD_AFTER, 4, color=MUTED, alpha=0.18, lw=0)
+ax.text((DEAD_AFTER + 4) / 2, g[.9].max(), "after 3 s the real QB\nhas often moved, so\nplayer measures\nstop at 3 s",
         fontsize=8, color=INK2, ha="center", va="top")
 ax.set_xlim(0, 4)
 ax.set_xlabel("seconds after the snap")
@@ -221,6 +224,8 @@ frame(fig, f"Expected pressure, frame by frame: one rush by {ex.display_name}",
 # --- fig05: xP model checks ---------------------------------------------------------------------------------------
 M = F.merge(X, on=KEY + ["t"])
 M["y"] = ((M.time_to_pressure > M.t + 1e-9) & (M.time_to_pressure <= M.t + 1.0 + 1e-9)).astype(int)
+auc_late = roc_auc_score(M[M.t > DEAD_AFTER + 1e-9].y, M[M.t > DEAD_AFTER + 1e-9].xp)
+M = M[M.t <= DEAD_AFTER + 1e-9]                     # the window every player measure uses
 cal = M.assign(b=pd.qcut(M.xp, 10, labels=False, duplicates="drop")).groupby("b").agg(p=("xp", "mean"),
                                                                                         o=("y", "mean"))
 M = M.merge(S[KEY + ["pressure"]], on=KEY)
@@ -238,7 +243,7 @@ ax.grid(color=GRID, lw=0.6)
 ax = axs[1]
 ax.plot(-climb.index, 100 * climb.values, color=BLUE)
 ax.plot(-nonp.index, 100 * nonp.values, color=MUTED)
-ax.text(-0.15, 100 * climb.iloc[0] - 1.5, "rushes that ended\nin pressure", color=BLUE, fontsize=9, ha="right",
+ax.text(-0.45, 100 * climb.iloc[0] - 1.5, "rushes that ended\nin pressure", color=BLUE, fontsize=9, ha="right",
         weight="bold")
 ax.text(-0.6, 100 * nonp.loc[0.6] - 2.2, "rushes that didn't", color=INK2, fontsize=9, ha="center", weight="bold")
 ax.set_xlabel("seconds before the rush ended")
@@ -247,7 +252,9 @@ ax.set_title("It rises in the last ~1.5 s before real pressures")
 ax.grid(axis="y", color=GRID, lw=0.6)
 frame(fig, "The expected-pressure model works without seeing the QB",
       "Left: predicted vs. actual, in 10 equal-size groups of frames. Right: average xP leading up to the end of "
-      f"each rush. Every season is scored by a model trained on the other two (AUC {roc_auc_score(M.y, M.xp):.2f}).",
+      "each rush. Frames from the first 3 s after the snap, the window all our player measures use. Every season is "
+      f"scored by a model trained on the other two (AUC {roc_auc_score(M.y, M.xp):.2f}; after 3 s it drops to "
+      f"{auc_late:.2f}, because the real QB has often moved away from the ghost QB's spot).",
       XP_DEF + " Model: gradient-boosted trees on 343k frames. " + SAMPLE,
       "fig05_xp_model_checks.png")
 
@@ -653,3 +660,59 @@ frame(fig, "Same snap, two edge rushers: the one who keeps his speed through the
       "is from film (the TE isn't a tracked player). Verse's pressure flushes Murray out of the pocket; the ghost QB "
       "uses only pre-snap information and can't follow a scrambling QB, so the figure stops at the pressure. Picked from a shortlist of same-game fast vs slow rushes on "
       "clean dropbacks (eda/out/film_shortlist.csv) and checked on film.", "fig13_film_comparison.png")
+
+# --- fig14: correlation grid across players ---------------------------------------------------------------------------
+from matplotlib.colors import LinearSegmentedColormap as _LSC
+DIV = _LSC.from_list("div", ["#e34948", "#f0efec", "#2a78d6"])
+V = (P[["ten_yd_split_z", "combine_bend", "combine_weight", "getoff_speed", "game_turn_speed", "peak_xp",
+        "pressure_rate"]]
+     .join(pd.read_csv(OUT / "speed_score.csv", index_col=0)[["score"]])
+     .join(load("eda_strain_players")[["strain_ghost", "blend"]])
+     .join(-np.log(load("players").set_index("nfl_id").draft_overall_pick).rename("draft")))
+LABELS = {"ten_yd_split_z": "10-yd split (faster = +)", "combine_bend": "Combine bend drills",
+          "combine_weight": "Weight", "draft": "Draft position (earlier = +)",
+          "getoff_speed": "Get-off speed", "game_turn_speed": "Speed through the turn", "score": "Edge Speed Score",
+          "peak_xp": "Expected pressure (peak xP)", "strain_ghost": "STRAIN", "blend": "Rush Threat Score",
+          "pressure_rate": "Actual pressure rate"}
+GROUPS = [("Combine &\ndraft", 4), ("Game\nmovement", 3), ("Pressure", 4)]
+V = V[list(LABELS)].dropna(subset=["score"])
+C = V.corr(min_periods=15)
+N = V.notna().astype(int).T @ V.notna().astype(int)
+k = len(LABELS)
+fig, ax = canvas(11, 11, top=0.87, bottom=0.25, gridspec_kw={"left": 0.27, "right": 0.95})
+for i in range(1, k):
+    for j in range(i):
+        r = C.iat[i, j]
+        ax.add_patch(plt.Rectangle((j, i), 1, 1, color=DIV((r + 1) / 2), ec=SURF, lw=2))
+        ax.text(j + 0.5, i + 0.5, f"{r:+.2f}".replace("+", "") if r < 0 else f"{r:.2f}", ha="center",
+                va="center", fontsize=9, color="white" if abs(r) >= 0.55 else INK,
+                weight="bold" if abs(r) >= (0.43 if N.iat[i, j] < 25 else 0.36) else "normal")
+names = list(LABELS.values())
+ax.set_xlim(0, k - 1)
+ax.set_ylim(k, 1)
+ax.set_yticks(np.arange(1, k) + 0.5, names[1:])
+ax.set_xticks(np.arange(k - 1) + 0.5, names[:-1], rotation=40, ha="right")
+ax.tick_params(length=0)
+for sp in ax.spines.values():
+    sp.set_visible(False)
+edge = 0
+for lab, n in GROUPS[:-1]:
+    edge += n
+    ax.plot([0, edge], [edge, edge], color=INK2, lw=1.2)
+    ax.plot([edge, edge], [edge, k], color=INK2, lw=1.2)
+start = 0
+for lab, n in GROUPS:                                  # group header above each block of columns, on the diagonal
+    c0 = start
+    c1 = min(start + n, k - 1)
+    ax.text((c0 + c1) / 2, c0 + 0.85, lab.replace("\n", " "), ha="center", va="bottom", fontsize=9.5, color=INK2,
+            weight="bold")
+    start += n
+frame(fig, "How everything relates: speed carries from the Combine sprint to pressure; bend drills don't",
+      "Correlations across the 30 edge rushers with 100+ rushes (blue = move together, red = opposite, gray = "
+      "unrelated), grouped Combine & draft → game movement → pressure. Read across a row to see how one measure "
+      "lines up with the others.",
+      "Bold = statistically significant (p < 0.05: |r| ≥ 0.36 with 30 players, ≥ 0.43 with 21; the 10-yd split is "
+      "available for 21 players, the bend drills for 30). Combine measures are standardized within draft year. "
+      "Expected pressure and STRAIN use the first 3 s of each rush. Edge Speed Score = get-off + speed through the "
+      "turn. Rush Threat Score = STRAIN + expected pressure. Draft position = −log(overall pick). " + SAMPLE,
+      "fig14_correlation_grid.png")

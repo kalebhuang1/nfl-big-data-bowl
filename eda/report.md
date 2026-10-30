@@ -49,6 +49,8 @@ LOS), not top speed.
 | **Ghost QB + STRAIN features (official)** | **0.846** |
 | STRAIN alone, smoothed | 0.68 |
 
+- **xP is reliable in the first 3 s and weaker after:** AUC 0.86 for frames up to 3 s vs. 0.72 after, because
+  the real QB has often moved away from the ghost QB's spot by then. This is why player measures stop at 3 s.
 - **Pre-snap context alone doesn't help.** Feeding it straight into xP lowers AUC to 0.831, so the gain comes from
   locating the QB.
 - **xP tops out around 0.2–0.3 at the moment of pressure.** It's calibrated; the cap comes from not seeing the QB
@@ -188,6 +190,7 @@ past pressure rate at predicting future pressure. The ranking between them shift
 | fig11 | STRAIN on one rush |
 | fig12 | STRAIN and Rush Threat at the player level |
 | fig13 | Film comparison, same snap (Rams vs. Cardinals, 2024 Wk 17, Q2 1:56): Verse keeps speed through the arc and gets pressure; Young is chipped and stalls |
+| fig14 | Correlation grid across players: Combine & draft → game movement → pressure measures |
 
 ## Open items
 
