@@ -11,7 +11,7 @@ import statsmodels.formula.api as smf
 from scipy import stats
 from scipy.signal import savgol_filter
 
-from common import DT, OUT, load, load_xp, md, write
+from common import DT, KEY, OUT, load, md, rush_xp, write
 
 MIN_SNAPS = 100
 DRILLS = {"RUN_THE_HOOP_DRILL": "hoop", "PASS_RUSH_DRILL": "pass_rush_drill", "BODY_CONTROL_DRILL": "body_control"}
@@ -54,11 +54,11 @@ drill_n = both.notna().astype(int).T @ both.notna().astype(int)
 
 # --- Game --------------------------------------------------------------------------------------------------------
 S = load("eda_snaps")
-xp = load_xp().groupby(["game_id", "play_id", "nfl_id"]).xp.max().rename("peak_xp").reset_index()
-S = S.merge(xp, on=["game_id", "play_id", "nfl_id"], how="left")
+S = S.merge(rush_xp(), on=KEY, how="left")
 T = "L2.0_"
 G_ALL = S.groupby("nfl_id").agg(snaps=("pressure", "size"), pressure_rate=("pressure", "mean"),
-                            peak_xp=("peak_xp", "mean"), getoff_speed=("speed_0p5", "mean"),
+                            peak_xp=("peak_xp", "mean"), xp_rise=("xp_rise", "mean"),
+                            getoff_speed=("speed_0p5", "mean"),
                             getoff_time=("player_get_off", "mean"), game_bend=(T + "bend_p90", "mean"),
                             game_turn_speed=(T + "turn_speed", "mean"), game_tightness=(T + "tight_kappa", "mean"),
                             turn_share=(T + "turn_frames", lambda v: (v >= 3).mean()),
@@ -76,7 +76,8 @@ def split_half(col: str, snap_col: str) -> float:
 
 S["L2.0_turned"] = (S[T + "turn_frames"] >= 3).where(S[T + "turn_frames"].notna())
 rel = pd.Series({"pressure rate": split_half("pressure_rate", "pressure"),
-                 "mean peak xP": split_half("peak_xp", "peak_xp"),
+                 "mean peak xP (≤ 3 s)": split_half("peak_xp", "peak_xp"),
+                 "mean xP rise (≤ 3 s)": split_half("xp_rise", "xp_rise"),
                  "get-off speed at 0.5 s": split_half("getoff_speed", "speed_0p5"),
                  "game bend (p90 lateral accel, ≤ 2 s)": split_half("game_bend", T + "bend_p90"),
                  "speed through turn (≤ 2 s)": split_half("game_turn_speed", T + "turn_speed"),

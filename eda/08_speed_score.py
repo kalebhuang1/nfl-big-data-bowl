@@ -11,14 +11,13 @@ on even rushes).
 import numpy as np
 import pandas as pd
 
-from common import OUT, load, load_xp, md, write
+from common import KEY, OUT, load, md, rush_xp, write
 
 MIN_SNAPS = 100
 COMP = {"getoff": "speed_0p5", "turn": "L2.0_turn_speed"}
 
 S = load("eda_snaps")
-xp = load_xp().groupby(["game_id", "play_id", "nfl_id"]).xp.max().rename("peak_xp").reset_index()
-S = S.merge(xp, on=["game_id", "play_id", "nfl_id"], how="left").sort_values(["game_id", "play_id"])
+S = S.merge(rush_xp(), on=KEY, how="left").sort_values(["game_id", "play_id"])
 S["half"] = S.groupby("nfl_id").cumcount() % 2
 qual = S.groupby("nfl_id").size().loc[lambda v: v >= MIN_SNAPS].index
 
@@ -46,7 +45,8 @@ def score(d: pd.DataFrame, w_turn: float = 0.5) -> pd.DataFrame:
 
 Q = score(S)
 outc = S[S.nfl_id.isin(qual)].groupby("nfl_id").agg(rushes=("pressure", "size"), pressure_rate=("pressure", "mean"),
-                                                     peak_xp=("peak_xp", "mean"), name=("display_name", "first"),
+                                                     peak_xp=("peak_xp", "mean"), xp_rise=("xp_rise", "mean"),
+                                                     name=("display_name", "first"),
                                                      pos=("nfl_position", "first"))
 Q = Q.join(outc)
 
@@ -71,13 +71,14 @@ pl = load("players", ["nfl_id", "draft_year", "draft_round", "draft_overall_pick
 Q = Q.join(pl).sort_values("score", ascending=False)
 Q["rank"] = range(1, len(Q) + 1)
 Q["xp_rank"] = Q.peak_xp.rank(ascending=False, method="min").astype(int)
+Q["rise_rank"] = Q.xp_rise.rank(ascending=False, method="min").astype(int)
 Q["pr_rank"] = Q.pressure_rate.rank(ascending=False, method="min").astype(int)
 Q.to_csv(OUT / "speed_score.csv")
 
 board = Q.assign(drafted=lambda d: d.draft_year.astype(str) + np.where(
     d.draft_round.notna(), " R" + d.draft_round.fillna(0).astype(int).astype(str), " UDFA"))[
     ["rank", "name", "pos", "drafted", "rushes", "score", "turn_raw", "getoff_raw", "peak_xp", "xp_rank",
-     "pressure_rate", "pr_rank"]]
+     "xp_rise", "rise_rank", "pressure_rate", "pr_rank"]]
 lines = ["# Edge Speed Score\n",
          f"{len(Q)} DE/OLB with ≥ {MIN_SNAPS} rushes. Shrinkage strength k (rushes of 'prior' weight): "
          + ", ".join(f"{c} {v:.0f}" for c, v in Q.attrs.get("k", score(S).attrs["k"]).items())

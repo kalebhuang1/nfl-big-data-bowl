@@ -21,7 +21,7 @@ Cells = r between predicted and actual for players in the held-out draft class. 
 | game get-off (all DL)    |  51 |            0.57 |              0.69 |           0.68 |             0.75 |                  0.36 | 0.04 |
 | pressure rate (all DL)   |  51 |            0.43 |              0.60 |           0.46 |             0.59 |                  0.27 | 0.20 |
 | Edge Speed Score (edges) |  19 |          nan    |              0.44 |           0.32 |             0.46 |                  0.36 | 0.09 |
-| peak xP (edges)          |  19 |          nan    |              0.50 |           0.37 |             0.36 |                  0.49 | 0.03 |
+| peak xP (edges)          |  19 |          nan    |              0.52 |           0.38 |             0.37 |                  0.48 | 0.03 |
 
 
 Draft pick vs 10-yd split across these players: r = 0.21 (n = 51; positive = faster players drafted earlier).
@@ -43,10 +43,10 @@ Standardized effects (per SD of 10-yd speed). total = the 10-yd split's overall 
 
 |                          |   estimate | 95% CI         |   share of total |   n |
 |:-------------------------|-----------:|:---------------|-----------------:|----:|
-| total                    |       0.60 | +0.30 to +0.83 |             1.00 |  21 |
-| direct                   |       0.33 | -0.00 to +0.65 |             0.55 |  21 |
-| via get-off only         |       0.04 | -0.13 to +0.35 |             0.07 |  21 |
-| via turn speed only      |       0.11 | -0.08 to +0.37 |             0.18 |  21 |
+| total                    |       0.59 | +0.29 to +0.82 |             1.00 |  21 |
+| direct                   |       0.30 | -0.02 to +0.62 |             0.52 |  21 |
+| via get-off only         |       0.05 | -0.11 to +0.35 |             0.09 |  21 |
+| via turn speed only      |       0.11 | -0.08 to +0.38 |             0.19 |  21 |
 | via get-off → turn speed |       0.12 | -0.08 to +0.32 |             0.20 |  21 |
-| indirect                 |       0.27 | -0.05 to +0.60 |             0.45 |  21 |
+| indirect                 |       0.29 | -0.04 to +0.62 |             0.48 |  21 |
 

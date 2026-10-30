@@ -30,6 +30,9 @@ END_EVENTS = {"pass_forward", "pass_shovel", "qb_sack", "qb_strip_sack", "run", 
 
 # The official expected-pressure model: ghost QB location + STRAIN-style inputs, season-held-out (built by 04).
 OFFICIAL_XP = "ghost QB + STRAIN features"
+# Player measures built on the ghost QB ignore frames after this (s): the median time to throw is 2.8 s, and later the
+# real QB has often moved away from the pre-snap ghost QB, so a rusher can "reach" a spot the QB has left.
+DEAD_AFTER = 3.0
 
 
 def load(name: str, columns=None) -> pd.DataFrame:
@@ -59,6 +62,14 @@ def los_x(play_direction: pd.Series, yardline_side: pd.Series, yardline_number: 
 def load_xp() -> pd.DataFrame:
     """Official frame-level xP: KEY, t, xp (frames from 0.5 s after the snap until the rush ends)."""
     return load("eda_xp_ghost", KEY + ["t", OFFICIAL_XP]).rename(columns={OFFICIAL_XP: "xp"})
+
+
+def rush_xp() -> pd.DataFrame:
+    """Per-rush xP summaries from frames up to DEAD_AFTER: peak_xp = highest xP; xp_rise = largest gain in xP over
+    any 1.0 s window (how quickly he becomes a threat; xP before 0.5 s counts as 0)."""
+    x = load_xp().query("t <= @DEAD_AFTER + 1e-9").sort_values(KEY + ["t"])
+    x["rise"] = x.xp - x.groupby(KEY).xp.shift(int(round(1 / DT))).fillna(0)
+    return x.groupby(KEY).agg(peak_xp=("xp", "max"), xp_rise=("rise", "max")).reset_index()
 
 
 def edge_rush_snaps() -> pd.DataFrame:

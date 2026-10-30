@@ -6,7 +6,8 @@ far away he is. 1 / STRAIN = seconds to reach the QB at the current rate. It nee
 use our fixed spot and the held-out ghost QB (from 04). Distance is floored (1 or 2 yd) so STRAIN can't blow up when
 the rusher reaches the estimated spot (our QB location is only good to ~2 yd). Smoothed versions average STRAIN over
 the current and previous frames only (never future frames). As in the paper, frames run from the snap until the
-pass, sack or scramble, and a player's STRAIN is the mean over all his frames. xP models are season-held-out (04).
+pass, sack or scramble, and a player's STRAIN is the mean over all his frames, except that player measures stop at
+DEAD_AFTER (3.0 s), after which the ghost QB is unreliable. xP models are season-held-out (04).
 Comparisons:
 1. Frame level: how well each signal flags a pressure in the next 1 s (AUC).
 2. Player level: repeatability, agreement with pressure rate, and the paper's key test - does a metric measured on
@@ -17,7 +18,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
-from common import CACHE, DT, KEY, load, md, write
+from common import CACHE, DEAD_AFTER, DT, KEY, load, md, rush_xp, write
 
 MIN_SNAPS = 100
 MIN_SEASON = 50
@@ -59,15 +60,18 @@ frame = pd.DataFrame(frame)
 
 # --- 2. player level ------------------------------------------------------------------------------------------------
 S = load("eda_snaps", KEY + ["pressure", "season", "speed_0p5", "L2.0_turn_speed"])
-alive = F[(F.t > 0) & (F.t <= F.t_end + 1e-9)]
+alive = F[(F.t > 0) & (F.t <= F.t_end + 1e-9) & (F.t <= DEAD_AFTER + 1e-9)]
 SC = {"strain_fixed": f"strain|fixed|{MAIN}", "strain_ghost": f"strain|ghost|{MAIN}"}
 rush = alive.groupby(KEY).agg(**{f"{k}_sum": (c, "sum") for k, c in SC.items()}, frames=("t", "size")).reset_index()
-pk = X.groupby(KEY)[["xp_fixed", "xp_ghost", "xp_synth"]].max().add_prefix("peak_").reset_index()
-R = S.merge(rush, on=KEY).merge(pk, on=KEY, how="left").sort_values(["game_id", "play_id"])
+pk = X[X.t <= DEAD_AFTER + 1e-9].groupby(KEY)[["xp_fixed", "xp_ghost", "xp_synth"]].max().add_prefix(
+    "peak_").reset_index()
+R = S.merge(rush, on=KEY).merge(pk, on=KEY, how="left").merge(rush_xp()[KEY + ["xp_rise"]], on=KEY, how="left")
+R = R.sort_values(["game_id", "play_id"])
 
 METRICS = {"pressure rate (actual)": "pressure", "STRAIN, fixed spot": "strain_fixed",
            "STRAIN, ghost QB": "strain_ghost", "peak xP, fixed spot": "peak_xp_fixed",
            "peak xP, ghost QB": "peak_xp_ghost", "peak xP + STRAIN features": "peak_xp_synth",
+           "xP rise (official xP)": "xp_rise",
            "Rush Threat Score (STRAIN + xP blend)": "blend", "Edge Speed Score": "speed_score"}
 
 
@@ -77,6 +81,7 @@ def player(d: pd.DataFrame) -> pd.DataFrame:
     skipped, it moves 100+-rush players by < 5%)."""
     a = d.groupby("nfl_id").agg(pressure=("pressure", "mean"), peak_xp_fixed=("peak_xp_fixed", "mean"),
                                 peak_xp_ghost=("peak_xp_ghost", "mean"), peak_xp_synth=("peak_xp_synth", "mean"),
+                                xp_rise=("xp_rise", "mean"),
                                 getoff=("speed_0p5", "mean"),
                                 turn=("L2.0_turn_speed", "mean"), n=("frames", "sum"),
                                 **{f"{k}_sum": (f"{k}_sum", "sum") for k in SC})
@@ -122,7 +127,7 @@ season_tbl = table(early, late, None)
 # saved for the explainer figures and the leaderboard (09)
 F[KEY + ["t", "dist_g", "closing_ghost", f"strain|ghost|{MAIN}"]].rename(
     columns={f"strain|ghost|{MAIN}": "strain"}).to_parquet(CACHE / "eda_strain_frames.parquet")
-player(Q)[["strain_ghost", "peak_xp_synth", "blend", "pressure"]].to_parquet(CACHE / "eda_strain_players.parquet")
+player(Q)[["strain_ghost", "peak_xp_synth", "xp_rise", "blend", "pressure"]].to_parquet(CACHE / "eda_strain_players.parquet")
 pd.concat({"halves": halves_tbl, "seasons": season_tbl}).to_parquet(CACHE / "eda_strain_tables.parquet")
 
 lines = ["# STRAIN vs. expected pressure vs. Edge Speed Score\n",

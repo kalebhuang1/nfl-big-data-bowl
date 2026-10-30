@@ -282,7 +282,7 @@ frame(fig, "Faster rushers create more expected pressure, and turn speed matters
       "Each dot is one edge rusher. With both in one model, speed through the turn still predicts xP "
       f"(p = {both.pvalues.game_turn_speed:.3f}) and get-off adds less (p = {both.pvalues.getoff_speed:.2f}). Get-off "
       f"and turn speed are themselves correlated (r = {P.getoff_speed.corr(P.game_turn_speed):.2f}).",
-      XP_DEF + " Peak xP = the highest xP the rusher reached on a rush, averaged over his rushes. Speeds use the "
+      XP_DEF + " Peak xP = the highest xP the rusher reached in the first 3 s of a rush, averaged over his rushes. Speeds use the "
       "first 2.0 s. Players with 100+ edge rushes. " + SAMPLE, "fig06_speed_vs_xp.png")
 
 # --- fig07: turn regimes ------------------------------------------------------------------------------------------
@@ -421,7 +421,7 @@ leaderboard(
     "Eye test: if speed through the turn captures real pass-rush skill, players near the top should also rank high in "
     "expected pressure and actual pressure rate (ranks out of 30 in parentheses). Rank agreement with turn speed: "
     f"xP {rx:.2f}, pressure rate {rp:.2f} (Spearman).",
-    EARLY + "Peak xP = highest xP reached on a rush, averaged over his rushes. Speed through the turn and get-off (speed 0.5 s after the snap, yd/s) use the first 2.0 s of each rush. "
+    EARLY + "Peak xP = highest xP reached in the first 3 s of a rush, averaged over his rushes. Speed through the turn and get-off (speed 0.5 s after the snap, yd/s) use the first 2.0 s of each rush. "
     + XP_DEF, "fig09_leaderboard.png")
 
 Q = pd.read_csv(OUT / "speed_score.csv", index_col=0).join(P[["snaps"]]).join(pl[[]])
@@ -442,10 +442,11 @@ leaderboard(
     f"{rx:.2f} and with real pressure rate {rp:.2f} (Spearman); built from half of each player's rushes, it still "
     "predicts pressure rate on the other half (r = 0.57).",
     EARLY + "Get-off = speed 0.5 s after the snap; turn speed = average speed while turning toward the QB in the first "
-    "2.0 s (both yd/s, raw values shown). Peak xP = highest xP reached on a rush, averaged over his rushes. Before combining, each is pulled slightly toward the group average for "
+    "2.0 s (both yd/s, raw values shown). xP = highest xP reached in the first 3 s of a rush, averaged over his rushes "
+    "(STRAIN also uses the first 3 s; later, the real QB has often left the ghost QB's spot). Before combining, each is pulled slightly toward the group average for "
     "players with fewer rushes, then standardized. STRAIN = how fast he closes on the QB ÷ how far away he is, "
-    "averaged over every 0.1 s of every rush (per second; higher = closing in faster; see fig11). Rush Threat = "
-    "our blend of STRAIN and peak xP (50 = average, 10 points = 1 SD; see fig12). xP = peak xP. " + XP_DEF,
+    "averaged over every 0.1 s (per second; higher = closing in faster; see fig11). Rush Threat = "
+    "our blend of STRAIN and peak xP (50 = average, 10 points = 1 SD; see fig12). " + XP_DEF,
     "fig10_speed_score_leaderboard.png", width=15, bar_w=9)
 
 # --- fig11: STRAIN on one rush ----------------------------------------------------------------------------------------
@@ -556,7 +557,7 @@ ax.grid(axis="x", color=GRID, lw=0.6)
 ax.spines["left"].set_visible(False)
 ax.tick_params(axis="y", length=0)
 frame(fig, "STRAIN as a player score: it tracks pressure and helps predict a player's future",
-      "Left: each dot is one edge rusher, his STRAIN averaged over every frame of every rush. Right: each metric is "
+      "Left: each dot is one edge rusher, his STRAIN averaged over the first 3 s of every rush. Right: each metric is "
       "measured on an earlier stretch of a player's rushes and compared with his pressure rate on a later stretch. "
       "Dotted lines = how well past pressure rate itself does; dots to the right of them beat it.",
       STRAIN_DEF + " Rush Threat Score = our blend: the average of a player's standardized STRAIN and standardized "

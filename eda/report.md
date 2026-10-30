@@ -74,21 +74,30 @@ LOS), not top speed.
 
 | | r |
 |---|---:|
-| Turn speed → peak xP | **0.60** |
+| Turn speed → peak xP | **0.61** |
 | Get-off → pressure rate | 0.58 |
 | Turn tightness → pressure rate | −0.06 |
 | Get-off ↔ turn speed | 0.56 |
-| Turn speed → peak xP, controlling for get-off | β = 0.48, p = 0.013 |
+| Turn speed → peak xP, controlling for get-off | β = 0.48, p = 0.011 |
 
 **Do metrics predict a player's *later* pressure rate?** This is STRAIN's validation test.
 
 | Metric | Repeatability | r with pressure rate | First half → second half | Season → next season |
 |---|---:|---:|---:|---:|
 | Past pressure rate | 0.77 | – | 0.34 | 0.39 |
-| STRAIN | 0.87 | 0.56 | **0.43** | 0.59 |
-| Peak xP | **0.94** | **0.62** | 0.30 | 0.72 |
-| **Rush Threat Score** | **0.94** | **0.62** | 0.40 | **0.73** |
+| STRAIN | 0.94 | **0.72** | **0.48** | 0.58 |
+| Peak xP | **0.95** | 0.65 | 0.34 | **0.74** |
+| **Rush Threat Score** | **0.95** | **0.72** | 0.44 | 0.73 |
 | **Edge Speed Score** | 0.91 | 0.61 | 0.37 | 0.48 |
+
+**Player measures built on the ghost QB (xP, STRAIN) use only the first 3.0 s of each rush** (`DEAD_AFTER` in
+`common.py`). The median time to throw is 2.8 s, 14.5% of rushes peaked after 3 s, and by then the real QB has often
+left the ghost QB's spot. The cutoff improved every test, most of all STRAIN (r with pressure rate 0.56 → 0.72).
+We also tested how *quickly* xP rises (the biggest 1-second gain, and time to reach 10% / 15%). At the player level
+these correlate 0.98–1.00 with peak xP, so they measure the same thing: the rushers who threaten the QB most are the
+ones who get there fastest. The earliest slope (xP gain from 0.5 to 1.0 s, as xP starts at 0.5 s) does track get-off
+more closely (r = 0.66 vs. 0.50 for peak xP), but it predicts pressure less well (0.58 vs. 0.65): at 1.0 s, 77% of
+rushes are still under 2% xP, so it mostly restates get-off, which the Edge Speed Score already measures directly.
 
 The halves test has 30 players, and the seasons test has 28 season pairs from 18 players. All of these metrics beat
 past pressure rate at predicting future pressure. The ranking between them shifts across tests and is within noise.
@@ -121,7 +130,7 @@ past pressure rate at predicting future pressure. The ranking between them shift
   - For pressure rate, the split adds nothing beyond draft pick out of sample (0.60 vs. 0.59).
 - **Mediation: about half the Combine → pressure link runs through game movement.**
   - All DL, 10-yd split → get-off → pressure rate: total 0.40 (0.04 to 0.71), indirect 0.20 (−0.01 to 0.45).
-  - Edges, 10-yd split → get-off → turn speed → peak xP: total 0.60 (0.30 to 0.83), indirect 0.27 (−0.05 to 0.60),
+  - Edges, 10-yd split → get-off → turn speed → peak xP: total 0.59 (0.29 to 0.82), indirect 0.29 (−0.04 to 0.62),
     mostly through turn speed.
   - The direction is consistent in both samples, but the indirect paths are underpowered (n = 21 for edges).
 - **The drills agree with each other** (r = 0.31–0.52 across ~110 DL), so they measure something consistent. It
