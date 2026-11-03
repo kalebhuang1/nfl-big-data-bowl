@@ -178,19 +178,14 @@ past pressure rate at predicting future pressure. The ranking between them shift
 | Figure | Shows |
 |---|---|
 | fig01 | Where pressures happen, and ghost-QB depth over time |
-| fig02 | Speed vs. tightness: only speed tracks pressure |
-| fig03 | Example rushes: tight and slow vs. wide and fast |
 | fig04 | One Will Anderson rush with xP and the ghost QB, frame by frame |
 | fig05 | xP calibration and model checks |
-| fig06 | Get-off and turn speed vs. xP (players) |
 | fig07 | Turn radius vs. speed: games vs. drills |
 | fig08 | Combine → game scorecard |
-| fig09 | Turn-speed leaderboard |
-| fig10 | Edge Speed Score leaderboard (with Rush Threat, STRAIN, xP, pressure ranks) |
-| fig11 | STRAIN on one rush |
-| fig12 | STRAIN and Rush Threat at the player level |
+| fig10 | Edge Speed Score leaderboard: get-off, turn speed, xP rise and pressure rate |
 | fig13 | Film comparison, same snap (Rams vs. Cardinals, 2024 Wk 17, Q2 1:56): Verse keeps speed through the arc and gets pressure; Young is chipped and stalls |
-| fig14 | Correlation grid across players: Combine & draft → game movement → pressure measures |
+| fig14 | Correlation grid across players: Combine & draft → game movement → xP rise, STRAIN, pressure |
+| fig15 | Edge Speed Score vs. xP rise (players): faster movers threaten the pocket faster, r = 0.63 |
 
 ## Open items
 

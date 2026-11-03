@@ -1,5 +1,5 @@
 """Presentation figures (run after 01-08). Each figure is meant to stand alone: the headline states the takeaway,
-the subtitle says what is plotted, and the footnote defines terms and the sample. Writes eda/fig/fig01-fig14."""
+the subtitle says what is plotted, and the footnote defines terms and the sample. Writes eda/fig/fig01, 04, 05, 07, 08, 10, 13-15."""
 import textwrap
 
 import matplotlib.pyplot as plt
@@ -101,68 +101,6 @@ frame(fig, "We can't see the QB, so we estimate where he is",
       "where every tracked player lined up, time since the snap), and each season is scored by a model trained on "
       "the other two. Sideways position varies too (not shown). " + SAMPLE, "fig01_pocket_proxy.png")
 
-# --- fig02: speed vs tightness ------------------------------------------------------------------------------------
-t = S[S[T + "dist_p"].notna() & (S[T + "turn_frames"] >= 3)].copy()
-fig, ax = canvas(9, 5.6, top=0.80, bottom=0.22)
-for col, label, color in [(T + "turn_speed", "Speed through the turn", BLUE),
-                          (T + "tight_kappa", "Tightness of the turn", ORANGE)]:
-    t["dec"] = pd.qcut(t[col].rank(method="first"), 10, labels=False) + 1
-    g = t.groupby("dec").pressure.agg(["mean", "size"])
-    se = np.sqrt(g["mean"] * (1 - g["mean"]) / g["size"])
-    ax.fill_between(g.index, 100 * (g["mean"] - 1.96 * se), 100 * (g["mean"] + 1.96 * se), color=color,
-                    alpha=0.13, lw=0)
-    ax.plot(g.index, 100 * g["mean"], color=color, marker="o", ms=6)
-    ax.annotate(f"{label}\n({100 * g['mean'].iloc[0]:.0f}% → {100 * g['mean'].iloc[-1]:.0f}%)",
-                (10, 100 * g["mean"].iloc[-1]), xytext=(10, 0), textcoords="offset points", va="center",
-                fontsize=9.5, weight="bold", color=color)
-avg = 100 * t.pressure.mean()
-ax.axhline(avg, color=MUTED, lw=1, ls=":")
-ax.text(1, avg + 0.35, f"average: {avg:.0f}%", color=INK2, fontsize=8.5)
-ax.set_xticks(range(1, 11), ["lowest\n10%"] + [""] * 8 + ["highest\n10%"])
-ax.set_xlabel("rushes sorted into 10 equal-size groups by each measure")
-ax.set_ylabel("% of rushes that end in a pressure")
-ax.set_xlim(0.7, 13.6)
-ax.grid(axis="y", color=GRID, lw=0.8)
-frame(fig, "Carrying speed through the turn goes with pressure. Turning tighter doesn't.",
-      f"Pressure rate across {len(t):,} rushes, grouped by how fast (blue) or how tightly (orange) the rusher "
-      "turned toward the QB in the first 2 seconds. Shaded bands are 95% confidence intervals.",
-      "Only rushes still going at 2.0 s with an inside turn by then. Turn measures use the first 2.0 s; pressure is "
-      "counted only after 2.0 s, so a turn can't 'contain' the pressure it's being credited with. Tightness = "
-      "curvature of the path (1 / turn radius). " + SAMPLE, "fig02_speed_vs_tightness.png")
-
-# --- fig03: example rushes ----------------------------------------------------------------------------------------
-k, v = t[T + "tight_kappa"], t[T + "turn_speed"]
-groups = {"Tight but slow": (t[(k >= k.quantile(.75)) & (v <= v.quantile(.25))], ORANGE),
-          "Wide but fast": (t[(k <= k.quantile(.25)) & (v >= v.quantile(.75))], BLUE)}
-rng = np.random.default_rng(7)
-fig, axs = canvas(10, 5.9, top=0.76, bottom=0.17, ncols=2, sharey=True)
-for ax, (name, (gr, color)) in zip(axs, groups.items()):
-    pick = gr.iloc[rng.choice(len(gr), size=min(25, len(gr)), replace=False)]
-    fr = F.merge(pick[KEY], on=KEY)
-    fr = fr[fr.t <= np.minimum(fr.t_stop, 2.5)]
-    for _, p in fr.groupby(KEY):
-        ax.plot(p.inside, p.d, color=color, alpha=0.5, lw=1.2)
-    gq = GL.merge(gr[KEY], on=KEY).query("abs(t - 2.0) < 0.05")[["gd", "g_in"]].median()
-    ax.scatter([gq.g_in], [gq.gd], marker="*", s=260, color=INK, zorder=3)
-    ax.annotate("ghost QB at 2 s\n(group median)", (gq.g_in, gq.gd), xytext=(9, 4), textcoords="offset points",
-                fontsize=8.5)
-    ax.axhline(0, color=INK2, lw=1)
-    ax.text(-5.8, 0.15, "line of scrimmage", fontsize=8, color=INK2)
-    ax.set_xlim(-6, 8)
-    ax.set_ylim(-1.5, 9)
-    ax.set_aspect("equal")
-    ax.set_xlabel("yards sideways (toward the ball →)")
-    ax.set_title(f"{name}: {100 * gr.pressure.mean():.0f}% end in pressure\n"
-                 f"{len(gr):,} rushes; average {gr[T + 'turn_speed'].mean():.1f} yd/s through the turn",
-                 color=color)
-axs[0].set_ylabel("yards past the line of scrimmage")
-frame(fig, "Wide, fast arcs reach the QB more often than tight, slow turns",
-      "25 randomly chosen rushes from each group, first 2.5 seconds after the snap. Every path starts at the "
-      "rusher's own alignment (0, 0) and heads upfield.",
-      "Tight but slow = top 25% for tightness and bottom 25% for speed through the turn; wide but fast = the "
-      "reverse. Pressure rates are for the whole group, counting only pressures after 2.0 s. " + SAMPLE,
-      "fig03_example_rushes.png")
-
 # --- fig04: one rush, frame by frame ------------------------------------------------------------------------------
 cand = S[S.pressure & (S[T + "turn_frames"] >= 3) & S.time_to_pressure.between(2.5, 3.5)]
 cand = cand.merge(pp_[KEY + ["dist_p"]], on=KEY)
@@ -258,40 +196,6 @@ frame(fig, "The expected-pressure model works without seeing the QB",
       XP_DEF + " Model: gradient-boosted trees on 343k frames. " + SAMPLE,
       "fig05_xp_model_checks.png")
 
-# --- fig06: get-off and turn speed vs xP (players) ----------------------------------------------------------------
-fig, axs = canvas(12, 5.8, top=0.79, bottom=0.19, ncols=2, sharey=True, gridspec_kw={"wspace": 0.08})
-for ax, (col, xl, color) in zip(axs, [("getoff_speed", "get-off: average speed 0.5 s after the snap (yd/s)", YELLOW),
-                                      ("game_turn_speed", "average speed through the turn (yd/s)", BLUE)]):
-    d = P[[col, "peak_xp", "name"]].dropna()
-    r = d[col].corr(d.peak_xp)
-    b = np.polyfit(d[col], 100 * d.peak_xp, 1)
-    xs = np.linspace(d[col].min(), d[col].max(), 10)
-    ax.plot(xs, np.polyval(b, xs), color=MUTED, lw=1.2)
-    ax.scatter(d[col], 100 * d.peak_xp, s=55, color=color, edgecolor=SURF, lw=1.5, zorder=3)
-    lab = pd.concat([d.nlargest(3, "peak_xp"), d.nsmallest(1, "peak_xp"), d.nlargest(1, col), d.nsmallest(1, col)])
-    right = d[col].min() + 0.75 * (d[col].max() - d[col].min())
-    placed = []
-    for _, row in lab[~lab.index.duplicated()].sort_values("peak_xp", ascending=False).iterrows():
-        flip = row[col] > right
-        x, y = row[col], 100 * row.peak_xp
-        dy = 3 - 11 * sum(abs(x - px) < 0.2 * (d[col].max() - d[col].min()) and abs(y - py) < 0.6
-                          for px, py in placed)
-        placed.append((x, y))
-        ax.annotate(row["name"], (x, y), xytext=(-7 if flip else 7, dy), textcoords="offset points", fontsize=8,
-                    color=INK2, ha="right" if flip else "left")
-    ax.set_xlabel(xl)
-    ax.set_title(f"r = {r:.2f}  ({len(d)} players)", color=color)
-    ax.grid(color=GRID, lw=0.6)
-axs[0].set_ylabel("average peak expected pressure per rush (%)")
-zs = P[["peak_xp", "getoff_speed", "game_turn_speed"]].dropna().apply(lambda v: (v - v.mean()) / v.std())
-both = smf.ols("peak_xp ~ getoff_speed + game_turn_speed", data=zs).fit()
-frame(fig, "Faster rushers create more expected pressure, and turn speed matters more than get-off",
-      "Each dot is one edge rusher. With both in one model, speed through the turn still predicts xP "
-      f"(p = {both.pvalues.game_turn_speed:.3f}) and get-off adds less (p = {both.pvalues.getoff_speed:.2f}). Get-off "
-      f"and turn speed are themselves correlated (r = {P.getoff_speed.corr(P.game_turn_speed):.2f}).",
-      XP_DEF + " Peak xP = the highest xP the rusher reached in the first 3 s of a rush, averaged over his rushes. Speeds use the "
-      "first 2.0 s. Players with 100+ edge rushes. " + SAMPLE, "fig06_speed_vs_xp.png")
-
 # --- fig07: turn regimes ------------------------------------------------------------------------------------------
 reg = load("eda_turn_regimes")
 g = reg[reg.drill == "games"]
@@ -368,7 +272,7 @@ frame(fig, "The 10-yd split predicts game bend; the Combine bend drills don't",
       "faster; only 21 of the 30 players have one. Players with 100+ edge rushes. " + SAMPLE,
       "fig08_combine_to_game.png")
 
-# --- fig09 / fig10: leaderboards -----------------------------------------------------------------------------------
+# --- fig10: Edge Speed Score leaderboard -----------------------------------------------------------------------------------
 def leaderboard(L, bar_col, bar_label, bar_fmt, num_cols, title, subtitle, note, name, width=12, bar_w=12):
     """Ranked table: fixed identity columns, a bar column, then numeric columns given as (x, header, fn(row))."""
     n = len(L)
@@ -408,169 +312,24 @@ def leaderboard(L, bar_col, bar_label, bar_fmt, num_cols, title, subtitle, note,
 EARLY = ("Covers each player's first 1–3 NFL seasons (2023–25 draft classes; 41% of rushes are rookie-year). Players "
          "with 100+ regular-season edge rushes. † = fewer than 200 rushes, so treat as noisy. ")
 pl = load("players", ["nfl_id", "draft_year", "draft_round", "draft_overall_pick"]).set_index("nfl_id")
-cr = load("combine_results", ["nfl_id", "ten_yd_split"]).set_index("nfl_id")
-L = P.join(pl).join(cr).sort_values("game_turn_speed", ascending=False)
-L["pressures"] = (L.pressure_rate * L.snaps).round().astype(int)
-L["xp_rank"] = L.peak_xp.rank(ascending=False, method="min").astype(int)
-L["pr_rank"] = L.pressure_rate.rank(ascending=False, method="min").astype(int)
-L.assign(rank=range(1, len(L) + 1))[["rank", "name", "pos", "draft_year", "draft_round", "draft_overall_pick",
-                                     "snaps", "pressures", "pressure_rate", "pr_rank", "peak_xp", "xp_rank",
-                                     "game_turn_speed", "getoff_speed", "ten_yd_split"]].to_csv(OUT / "leaderboard.csv",
-                                                                                                index=False)
-XP_COL = (84, "Peak xP (rank)", lambda r: f"{100 * r.peak_xp:.1f}%  ({r.xp_rank})")
-PR_COL = (98, "Pressure % (rank)", lambda r: f"{100 * r.pressure_rate:.1f}%  ({r.pr_rank})")
-rho = lambda d, c: (d[c].corr(d.peak_xp, method="spearman"), d[c].corr(d.pressure_rate, method="spearman"))
-rx, rp = rho(L, "game_turn_speed")
-leaderboard(
-    L, "game_turn_speed", "Speed through turn (yd/s)", "{:.2f}",
-    [(72, "Get-off (yd/s)", lambda r: f"{r.getoff_speed:.2f}"), XP_COL, PR_COL],
-    "Early-career edge rushers ranked by speed through the turn",
-    "Eye test: if speed through the turn captures real pass-rush skill, players near the top should also rank high in "
-    "expected pressure and actual pressure rate (ranks out of 30 in parentheses). Rank agreement with turn speed: "
-    f"xP {rx:.2f}, pressure rate {rp:.2f} (Spearman).",
-    EARLY + "Peak xP = highest xP reached in the first 3 s of a rush, averaged over his rushes. Speed through the turn and get-off (speed 0.5 s after the snap, yd/s) use the first 2.0 s of each rush. "
-    + XP_DEF, "fig09_leaderboard.png")
-
 Q = pd.read_csv(OUT / "speed_score.csv", index_col=0).join(P[["snaps"]]).join(pl[[]])
-Q = Q.join(load("eda_strain_players")[["strain_ghost", "blend"]]).sort_values("score", ascending=False)
-Q["strain_rank"] = Q.strain_ghost.rank(ascending=False, method="min").astype(int)
-Q["threat_rank"] = Q.blend.rank(ascending=False, method="min").astype(int)
-rx, rp = rho(Q, "score")
+Q = Q.sort_values("score", ascending=False)
+RISE_DEF = ("xP rise = the most his expected pressure climbs in any 1-second stretch of the first 3 s of a rush, "
+            "averaged over his rushes (percentage points; after 3 s the real QB has often left the ghost QB's spot). ")
+rx, rp = Q.score.corr(Q.xp_rise, method="spearman"), Q.score.corr(Q.pressure_rate, method="spearman")
 leaderboard(
     Q, "score", "Edge Speed Score", "{:.0f}",
-    [(61, "Turn speed", lambda r: f"{r.turn_raw:.2f}"), (67, "Get-off", lambda r: f"{r.getoff_raw:.2f}"),
-     (77, "Rush Threat (rank)", lambda r: f"{r.blend:.0f}  ({r.threat_rank})"),
-     (85.5, "STRAIN (rank)", lambda r: f"{r.strain_ghost:.2f}  ({r.strain_rank})"),
-     (91.5, "xP (rank)", lambda r: f"{100 * r.peak_xp:.1f}%  ({r.xp_rank})"),
+    [(70, "Get-off", lambda r: f"{r.getoff_raw:.2f}"), (79, "Turn speed", lambda r: f"{r.turn_raw:.2f}"),
+     (90, "xP rise (rank)", lambda r: f"{100 * r.xp_rise:.1f}  ({r.rise_rank})"),
      (99.5, "Pressure (rank)", lambda r: f"{100 * r.pressure_rate:.1f}%  ({r.pr_rank})")],
     "Edge Speed Score: get-off and speed through the turn, combined",
     "The score weights the two equally; 50 is the average of these 30 rushers and every 10 points is one standard "
-    "deviation. Rank agreement with expected pressure "
-    f"{rx:.2f} and with real pressure rate {rp:.2f} (Spearman); built from half of each player's rushes, it still "
-    "predicts pressure rate on the other half (r = 0.57).",
+    f"deviation. Rank agreement with xP rise {rx:.2f} and with real pressure rate {rp:.2f} (Spearman); built from "
+    "half of each player's rushes, it still predicts pressure rate on the other half (r = 0.57).",
     EARLY + "Get-off = speed 0.5 s after the snap; turn speed = average speed while turning toward the QB in the first "
-    "2.0 s (both yd/s, raw values shown). xP = highest xP reached in the first 3 s of a rush, averaged over his rushes "
-    "(STRAIN also uses the first 3 s; later, the real QB has often left the ghost QB's spot). Before combining, each is pulled slightly toward the group average for "
-    "players with fewer rushes, then standardized. STRAIN = how fast he closes on the QB ÷ how far away he is, "
-    "averaged over every 0.1 s (per second; higher = closing in faster; see fig11). Rush Threat = "
-    "our blend of STRAIN and peak xP (50 = average, 10 points = 1 SD; see fig12). " + XP_DEF,
-    "fig10_speed_score_leaderboard.png", width=15, bar_w=9)
-
-# --- fig11: STRAIN on one rush ----------------------------------------------------------------------------------------
-STRAIN_DEF = ("STRAIN (Nguyen, Yurko & Matthews, The American Statistician 2023) = closing speed toward the QB ÷ "
-              "distance to the QB, in 1/seconds; 1 ÷ STRAIN is roughly how many seconds he'd need to get there at "
-              "his current rate. The QB isn't tracked, so we use our ghost-QB estimate of where he is at each moment.")
-st = load("eda_strain_frames").merge(pd.DataFrame([ex[KEY]]), on=KEY)
-gl = load("eda_ghost_loc").merge(pd.DataFrame([ex[KEY]]), on=KEY)
-one = F.merge(pd.DataFrame([ex[KEY]]), on=KEY)[["t", "d", "inside"]].merge(st, on="t").merge(gl[["t", "gd", "g_in"]],
-                                                                                            on="t")
-one = one[(one.t > 0) & (one.t <= ex.time_to_pressure + 1e-9)]
-one["strain_raw"] = one.closing_ghost / np.maximum(one.dist_g, 1.0)
-fig = plt.figure(figsize=(12.5, 7.4))
-gs = fig.add_gridspec(3, 2, width_ratios=[1, 1.35], top=0.83, bottom=0.15, left=0.06, right=0.97, hspace=0.45,
-                      wspace=0.16)
-ax = fig.add_subplot(gs[:, 0])
-ax.plot(one.inside, one.d, color=BLUE, lw=2.2, zorder=3)
-ax.plot(one.g_in, one.gd, color=ORANGE, lw=1.5, ls="--", zorder=2)
-ax.text(one.g_in.iloc[0], one.gd.iloc[0] - 0.5, "ghost QB\n(estimated;\ndrops back\nover time)", color=ORANGE,
-        fontsize=8.5, ha="center", va="top")
-ax.text(one.inside.iloc[0] + 0.25, one.d.iloc[0] - 0.4, "rusher starts here", color=BLUE, fontsize=8.5)
-for tt in (1.0, 2.0):
-    r_ = one.loc[(one.t - tt).abs().idxmin()]
-    ax.plot([r_.inside, r_.g_in], [r_.d, r_.gd], color=INK2, lw=0.9, ls=":")
-    ax.scatter([r_.inside], [r_.d], color=BLUE, s=30, zorder=4)
-    ax.scatter([r_.g_in], [r_.gd], color=ORANGE, s=30, zorder=4)
-    ax.annotate(f"{tt:.0f} s: {r_.dist_g:.1f} yd apart", ((r_.inside + r_.g_in) / 2, (r_.d + r_.gd) / 2),
-                xytext=(-8, 6), textcoords="offset points", ha="right", fontsize=8.5, color=INK2)
-ax.axhline(0, color=INK2, lw=1)
-ax.set_aspect("equal")
-ax.set_xlim(-2, 8)
-ax.set_xlabel("yards sideways (toward the ball →)")
-ax.set_ylabel("yards past the line of scrimmage")
-ax.set_title("Rusher (blue) and ghost QB (orange)")
-panels = [("dist_g", "distance to QB (yd)", "1. How far away is he?", INK2),
-          ("closing_ghost", "closing speed (yd/s)", "2. How fast is the gap shrinking?", INK2),
-          ("strain_raw", "STRAIN (per s)", "3. STRAIN = closing speed ÷ distance", BLUE)]
-axs = [fig.add_subplot(gs[i, 1]) for i in range(3)]
-for a, (c, yl, ttl, color) in zip(axs, panels):
-    a.plot(one.t, one[c], color=color, lw=2)
-    a.set_ylabel(yl)
-    a.set_title(ttl)
-    a.grid(axis="y", color=GRID, lw=0.8)
-    a.set_xlim(0, one.t.max() + 0.05)
-axs[1].axhline(0, color=MUTED, lw=0.8)
-axs[2].axhline(0, color=MUTED, lw=0.8)
-axs[2].set_xlabel("seconds after the snap")
-r_ = one.loc[(one.t - 1.0).abs().idxmin()]
-axs[2].annotate(f"at 1 s: {r_.closing_ghost:.1f} yd/s ÷ {r_.dist_g:.1f} yd = {r_.strain_raw:.2f}/s\n"
-                f"(≈ {1 / r_.strain_raw:.1f} s from the QB at this pace)", (r_.t, r_.strain_raw), xytext=(0.02, 0.97),
-                textcoords="axes fraction", fontsize=8, ha="left", va="top",
-                arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
-axs[2].set_ylim(min(-0.45, one.strain_raw.min() - 0.25), max(1.8, one.strain_raw.max() + 0.8))
-lo = one.loc[one.strain_raw.idxmin()]
-if lo.strain_raw < 0:
-    axs[2].annotate("below 0 = the gap briefly grew\n(he's level with the QB, turning in)", (lo.t, lo.strain_raw),
-                    xytext=(0.98, 0.97), textcoords="axes fraction", fontsize=8, ha="right", va="top",
-                    arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
-frame(fig, f"How STRAIN works: one rush by {ex.display_name}, every 0.1 seconds",
-      "STRAIN rises when a rusher is both close to the QB and closing fast. It is computed at every tracking frame; "
-      "averaging it over a rush gives a rush score, and over all of a player's rushes gives his player score.",
-      STRAIN_DEF + " This panel shows the raw frame values (distance floored at 1 yd); the player scores average a "
-      "0.5 s rolling version. Same rush as fig04, from the snap to the recorded pressure.", "fig11_strain_one_rush.png")
-
-# --- fig12: STRAIN at the player level ------------------------------------------------------------------------------
-SP = load("eda_strain_players").join(P[["name"]])
-TB = load("eda_strain_tables")
-fig, axs = canvas(12.5, 5.8, top=0.78, bottom=0.2, ncols=2, gridspec_kw={"wspace": 0.42, "left": 0.07})
-ax = axs[0]
-r_sp = SP.strain_ghost.corr(SP.pressure)
-b = np.polyfit(SP.strain_ghost, 100 * SP.pressure, 1)
-xs = np.linspace(SP.strain_ghost.min(), SP.strain_ghost.max(), 10)
-ax.plot(xs, np.polyval(b, xs), color=MUTED, lw=1.2)
-ax.scatter(SP.strain_ghost, 100 * SP.pressure, s=55, color=BLUE, edgecolor=SURF, lw=1.5, zorder=3)
-right = SP.strain_ghost.quantile(0.75)
-for _, row in pd.concat([SP.nlargest(3, "strain_ghost"), SP.nsmallest(2, "strain_ghost"),
-                         SP.nlargest(1, "pressure")]).drop_duplicates().iterrows():
-    flip = row.strain_ghost > right
-    ax.annotate(row["name"], (row.strain_ghost, 100 * row.pressure), xytext=(-7 if flip else 7, 3),
-                textcoords="offset points", fontsize=8, color=INK2, ha="right" if flip else "left")
-ax.set_xlabel("average STRAIN over all his rushes (per s)")
-ax.set_ylabel("actual pressure rate (%)")
-ax.set_title(f"Players who close faster get more pressure (r = {r_sp:.2f}, {len(SP)} players)")
-ax.grid(color=GRID, lw=0.6)
-ax = axs[1]
-names = {"pressure rate (actual)": "Past pressure rate", "STRAIN, ghost QB": "STRAIN",
-         "peak xP + STRAIN features": "Expected pressure", "Rush Threat Score (STRAIN + xP blend)": "Rush Threat Score",
-         "Edge Speed Score": "Edge Speed Score"}
-col = "early metric → LATER pressure rate"
-for j, (k, lab) in enumerate(names.items()):
-    y = len(names) - 1 - j
-    h, se_ = TB.loc[("halves", k), col], TB.loc[("seasons", k), col]
-    ax.plot([h, se_], [y, y], color=GRID, lw=2, zorder=1)
-    ax.scatter([h], [y], s=80, color=BLUE, edgecolor=SURF, lw=1.5, zorder=3)
-    ax.scatter([se_], [y], s=80, color=ORANGE, edgecolor=SURF, lw=1.5, zorder=3)
-ax.set_yticks(range(len(names)), list(names.values())[::-1])
-ax.axvline(TB.loc[("seasons", "pressure rate (actual)"), col], color=ORANGE, lw=0.8, ls=":")
-ax.axvline(TB.loc[("halves", "pressure rate (actual)"), col], color=BLUE, lw=0.8, ls=":")
-ax.set_xlim(0, 0.85)
-ax.set_xlabel("correlation with his LATER pressure rate")
-ax.set_title("Measured earlier, which predicts later pressure best?")
-ax.text(0.02, 4.35, "● first half of rushes → second half (30 players)", color=BLUE, fontsize=8.5,
-        transform=ax.get_yaxis_transform())
-ax.text(0.02, 4.62, "● one season → next season (28 pairs, 18 players)", color=ORANGE, fontsize=8.5,
-        transform=ax.get_yaxis_transform())
-ax.set_ylim(-0.6, 4.9)
-ax.grid(axis="x", color=GRID, lw=0.6)
-ax.spines["left"].set_visible(False)
-ax.tick_params(axis="y", length=0)
-frame(fig, "STRAIN as a player score: it tracks pressure and helps predict a player's future",
-      "Left: each dot is one edge rusher, his STRAIN averaged over the first 3 s of every rush. Right: each metric is "
-      "measured on an earlier stretch of a player's rushes and compared with his pressure rate on a later stretch. "
-      "Dotted lines = how well past pressure rate itself does; dots to the right of them beat it.",
-      STRAIN_DEF + " Rush Threat Score = our blend: the average of a player's standardized STRAIN and standardized "
-      "peak xP (50 = average, 10 points = 1 SD); it is never the worst on any test. With 18–30 players the order of "
-      "the movement-based metrics is not reliable; the consistent result is that they match or beat past pressure "
-      "rate, as the STRAIN paper found. Players with 100+ edge rushes (left). " + SAMPLE, "fig12_strain_players.png")
+    "2.0 s (both yd/s, raw values shown). Before combining, each is pulled slightly toward the group average for "
+    "players with fewer rushes, then standardized. " + RISE_DEF + XP_DEF,
+    "fig10_speed_score_leaderboard.png", width=13, bar_w=12)
 
 # --- fig13: film comparison, one snap, two edge rushers ----------------------------------------------------------------
 # 2024 Week 17, Rams vs Cardinals, Q2 1:56, 3rd & 6: both Rams edges are tracked on the same snap (same dropback,
@@ -664,17 +423,17 @@ frame(fig, "Same snap, two edge rushers: the one who keeps his speed through the
 # --- fig14: correlation grid across players ---------------------------------------------------------------------------
 from matplotlib.colors import LinearSegmentedColormap as _LSC
 DIV = _LSC.from_list("div", ["#e34948", "#f0efec", "#2a78d6"])
-V = (P[["ten_yd_split_z", "combine_bend", "combine_weight", "getoff_speed", "game_turn_speed", "peak_xp",
+V = (P[["ten_yd_split_z", "combine_bend", "combine_weight", "getoff_speed", "game_turn_speed", "xp_rise",
         "pressure_rate"]]
      .join(pd.read_csv(OUT / "speed_score.csv", index_col=0)[["score"]])
-     .join(load("eda_strain_players")[["strain_ghost", "blend"]])
+     .join(load("eda_strain_players")[["strain_ghost"]])
      .join(-np.log(load("players").set_index("nfl_id").draft_overall_pick).rename("draft")))
 LABELS = {"ten_yd_split_z": "10-yd split (faster = +)", "combine_bend": "Combine bend drills",
           "combine_weight": "Weight", "draft": "Draft position (earlier = +)",
           "getoff_speed": "Get-off speed", "game_turn_speed": "Speed through the turn", "score": "Edge Speed Score",
-          "peak_xp": "Expected pressure (peak xP)", "strain_ghost": "STRAIN", "blend": "Rush Threat Score",
+          "xp_rise": "xP rise", "strain_ghost": "STRAIN (benchmark)",
           "pressure_rate": "Actual pressure rate"}
-GROUPS = [("Combine &\ndraft", 4), ("Game\nmovement", 3), ("Pressure", 4)]
+GROUPS = [("Combine &\ndraft", 4), ("Game\nmovement", 3), ("Pressure", 3)]
 V = V[list(LABELS)].dropna(subset=["score"])
 C = V.corr(min_periods=15)
 N = V.notna().astype(int).T @ V.notna().astype(int)
@@ -713,6 +472,34 @@ frame(fig, "How everything relates: speed carries from the Combine sprint to pre
       "lines up with the others.",
       "Bold = statistically significant (p < 0.05: |r| ≥ 0.36 with 30 players, ≥ 0.43 with 21; the 10-yd split is "
       "available for 21 players, the bend drills for 30). Combine measures are standardized within draft year. "
-      "Expected pressure and STRAIN use the first 3 s of each rush. Edge Speed Score = get-off + speed through the "
-      "turn. Rush Threat Score = STRAIN + expected pressure. Draft position = −log(overall pick). " + SAMPLE,
+      "xP rise (biggest 1-s climb in expected pressure) and STRAIN use the first 3 s of each rush. Edge Speed Score = "
+      "get-off + speed through the turn. Draft position = −log(overall pick). " + SAMPLE,
       "fig14_correlation_grid.png")
+
+# --- fig15: Edge Speed Score vs xP rise ------------------------------------------------------------------------------
+d = Q[["name", "score", "xp_rise", "rushes"]].assign(rise=100 * Q.xp_rise)
+r = d.score.corr(d.rise)
+b = np.polyfit(d.score, d.rise, 1)
+fig, ax = canvas(10, 7, top=0.83, bottom=0.17)
+xs = np.linspace(d.score.min() - 2, d.score.max() + 2, 10)
+ax.plot(xs, np.polyval(b, xs), color=MUTED, lw=1.2, zorder=1)
+ax.scatter(d.score, d.rise, s=12 + d.rushes / 8, color=BLUE, alpha=0.85, edgecolor=SURF, lw=1.5, zorder=3)
+# label the top and bottom of the score, plus the players furthest off the line
+d["resid"] = d.rise - np.polyval(b, d.score)
+lab = pd.concat([d.nlargest(5, "score"), d.nsmallest(2, "score"), d.nlargest(2, "resid"), d.nsmallest(2, "resid"),
+                 d[d.name.isin(["Jared Verse", "Byron Young"])]])          # the fig13 pair
+OFF = {"YaYa Diaby": (-8, 6), "Jack Sawyer": (-8, 4), "Braden Fiske": (-8, -3),
+       "Byron Young": (-10, 4), "Jared Verse": (8, -9)}
+for _, row in lab[~lab.index.duplicated()].iterrows():
+    dx, dy = OFF.get(row["name"], (8, -3))
+    ax.annotate(row["name"], (row.score, row.rise), xytext=(dx, dy), textcoords="offset points", fontsize=8.5,
+                color=INK2, ha="right" if dx < 0 else "left")
+ax.axvline(50, color=GRID, lw=1, zorder=0)
+ax.set_xlim(18, 83)
+ax.set_xlabel("Edge Speed Score (get-off + speed through the turn; 50 = average, 10 = 1 SD)")
+ax.set_ylabel("xP rise: biggest 1-second climb in expected pressure (pts)")
+ax.grid(color=GRID, lw=0.6)
+frame(fig, "Rushers who move faster make the pocket dangerous faster",
+      f"Each dot is one edge rusher (size = number of rushes). The Edge Speed Score uses only how he moves; xP rise "
+      f"measures how quickly he threatens the QB. r = {r:.2f} across {len(d)} players (Spearman {rx:.2f}).",
+      RISE_DEF + "Players with 100+ edge rushes. " + XP_DEF + " " + SAMPLE, "fig15_speed_score_vs_xp_rise.png")
