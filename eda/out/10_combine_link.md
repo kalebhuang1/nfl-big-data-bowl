@@ -20,8 +20,8 @@ Cells = r between predicted and actual for players in the held-out draft class. 
 |:-------------------------|----:|----------------:|------------------:|---------------:|-----------------:|----------------------:|-----:|
 | game get-off (all DL)    |  51 |            0.57 |              0.69 |           0.68 |             0.75 |                  0.36 | 0.04 |
 | pressure rate (all DL)   |  51 |            0.43 |              0.60 |           0.46 |             0.59 |                  0.27 | 0.20 |
-| Edge Speed Score (edges) |  19 |          nan    |              0.44 |           0.32 |             0.46 |                  0.36 | 0.09 |
-| peak xP (edges)          |  19 |          nan    |              0.52 |           0.38 |             0.37 |                  0.48 | 0.03 |
+| Edge Speed Score (edges) |  19 |          nan    |              0.45 |           0.40 |             0.43 |                  0.50 | 0.02 |
+| xP rise (edges)          |  19 |          nan    |              0.52 |           0.37 |             0.37 |                  0.48 | 0.04 |
 
 
 Draft pick vs 10-yd split across these players: r = 0.21 (n = 51; positive = faster players drafted earlier).
@@ -39,14 +39,14 @@ Standardized effects (per SD of 10-yd speed). total = the 10-yd split's overall 
 | indirect |       0.20 | -0.01 to +0.45 |             0.51 |  60 |
 
 
-### Edges: 10-yd split → get-off → turn speed → peak xP (controls weight)
+### Edges: 10-yd split → get-off → sustained speed → xP rise (controls weight)
 
-|                          |   estimate | 95% CI         |   share of total |   n |
-|:-------------------------|-----------:|:---------------|-----------------:|----:|
-| total                    |       0.59 | +0.29 to +0.82 |             1.00 |  21 |
-| direct                   |       0.30 | -0.02 to +0.62 |             0.52 |  21 |
-| via get-off only         |       0.05 | -0.11 to +0.35 |             0.09 |  21 |
-| via turn speed only      |       0.11 | -0.08 to +0.38 |             0.19 |  21 |
-| via get-off → turn speed |       0.12 | -0.08 to +0.32 |             0.20 |  21 |
-| indirect                 |       0.29 | -0.04 to +0.62 |             0.48 |  21 |
+|                               |   estimate | 95% CI         |   share of total |   n |
+|:------------------------------|-----------:|:---------------|-----------------:|----:|
+| total                         |       0.58 | +0.29 to +0.82 |             1.00 |  21 |
+| direct                        |       0.13 | -0.25 to +0.46 |             0.23 |  21 |
+| via get-off only              |       0.03 | -0.11 to +0.31 |             0.06 |  21 |
+| via sustained speed only      |       0.29 | +0.03 to +0.61 |             0.50 |  21 |
+| via get-off → sustained speed |       0.13 | -0.10 to +0.35 |             0.22 |  21 |
+| indirect                      |       0.45 | +0.13 to +0.82 |             0.77 |  21 |
 

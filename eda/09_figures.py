@@ -319,15 +319,15 @@ RISE_DEF = ("xP rise = the most his expected pressure climbs in any 1-second str
 rx, rp = Q.score.corr(Q.xp_rise, method="spearman"), Q.score.corr(Q.pressure_rate, method="spearman")
 leaderboard(
     Q, "score", "Edge Speed Score", "{:.0f}",
-    [(70, "Get-off", lambda r: f"{r.getoff_raw:.2f}"), (79, "Turn speed", lambda r: f"{r.turn_raw:.2f}"),
+    [(70, "Get-off", lambda r: f"{r.getoff_raw:.2f}"), (79, "Sustained", lambda r: f"{r.sustain_raw:.2f}"),
      (90, "xP rise (rank)", lambda r: f"{100 * r.xp_rise:.1f}  ({r.rise_rank})"),
      (99.5, "Pressure (rank)", lambda r: f"{100 * r.pressure_rate:.1f}%  ({r.pr_rank})")],
-    "Edge Speed Score: get-off and speed through the turn, combined",
+    "Edge Speed Score: get-off and sustained speed, combined",
     "The score weights the two equally; 50 is the average of these 30 rushers and every 10 points is one standard "
     f"deviation. Rank agreement with xP rise {rx:.2f} and with real pressure rate {rp:.2f} (Spearman); built from "
-    "half of each player's rushes, it still predicts pressure rate on the other half (r = 0.57).",
-    EARLY + "Get-off = speed 0.5 s after the snap; turn speed = average speed while turning toward the QB in the first "
-    "2.0 s (both yd/s, raw values shown). Before combining, each is pulled slightly toward the group average for "
+    "half of each player's rushes, it still predicts pressure rate on the other half (r = 0.59).",
+    EARLY + "Get-off = speed 0.5 s after the snap; sustained = average speed from 0.5 to 2.0 s after the snap once past "
+    "the line, on every rush (both yd/s, raw values shown). Before combining, each is pulled slightly toward the group average for "
     "players with fewer rushes, then standardized. " + RISE_DEF + XP_DEF,
     "fig10_speed_score_leaderboard.png", width=13, bar_w=12)
 
@@ -423,14 +423,14 @@ frame(fig, "Same snap, two edge rushers: the one who keeps his speed through the
 # --- fig14: correlation grid across players ---------------------------------------------------------------------------
 from matplotlib.colors import LinearSegmentedColormap as _LSC
 DIV = _LSC.from_list("div", ["#e34948", "#f0efec", "#2a78d6"])
-V = (P[["ten_yd_split_z", "combine_bend", "combine_weight", "getoff_speed", "game_turn_speed", "xp_rise",
+V = (P[["ten_yd_split_z", "combine_bend", "combine_weight", "getoff_speed", "sustained_speed", "xp_rise",
         "pressure_rate"]]
      .join(pd.read_csv(OUT / "speed_score.csv", index_col=0)[["score"]])
      .join(load("eda_strain_players")[["strain_ghost"]])
      .join(-np.log(load("players").set_index("nfl_id").draft_overall_pick).rename("draft")))
 LABELS = {"ten_yd_split_z": "10-yd split (faster = +)", "combine_bend": "Combine bend drills",
           "combine_weight": "Weight", "draft": "Draft position (earlier = +)",
-          "getoff_speed": "Get-off speed", "game_turn_speed": "Speed through the turn", "score": "Edge Speed Score",
+          "getoff_speed": "Get-off speed", "sustained_speed": "Sustained speed (0.5–2 s)", "score": "Edge Speed Score",
           "xp_rise": "xP rise", "strain_ghost": "STRAIN (benchmark)",
           "pressure_rate": "Actual pressure rate"}
 GROUPS = [("Combine &\ndraft", 4), ("Game\nmovement", 3), ("Pressure", 3)]
@@ -473,7 +473,7 @@ frame(fig, "How everything relates: speed carries from the Combine sprint to pre
       "Bold = statistically significant (p < 0.05: |r| ≥ 0.36 with 30 players, ≥ 0.43 with 21; the 10-yd split is "
       "available for 21 players, the bend drills for 30). Combine measures are standardized within draft year. "
       "xP rise (biggest 1-s climb in expected pressure) and STRAIN use the first 3 s of each rush. Edge Speed Score = "
-      "get-off + speed through the turn. Draft position = −log(overall pick). " + SAMPLE,
+      "get-off + sustained speed. Draft position = −log(overall pick). " + SAMPLE,
       "fig14_correlation_grid.png")
 
 # --- fig15: Edge Speed Score vs xP rise ------------------------------------------------------------------------------
@@ -496,7 +496,7 @@ for _, row in lab[~lab.index.duplicated()].iterrows():
                 color=INK2, ha="right" if dx < 0 else "left")
 ax.axvline(50, color=GRID, lw=1, zorder=0)
 ax.set_xlim(18, 83)
-ax.set_xlabel("Edge Speed Score (get-off + speed through the turn; 50 = average, 10 = 1 SD)")
+ax.set_xlabel("Edge Speed Score (get-off + sustained speed; 50 = average, 10 = 1 SD)")
 ax.set_ylabel("xP rise: biggest 1-second climb in expected pressure (pts)")
 ax.grid(color=GRID, lw=0.6)
 frame(fig, "Rushers who move faster make the pocket dangerous faster",

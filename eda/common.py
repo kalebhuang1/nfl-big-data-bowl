@@ -64,6 +64,16 @@ def load_xp() -> pd.DataFrame:
     return load("eda_xp_ghost", KEY + ["t", OFFICIAL_XP]).rename(columns={OFFICIAL_XP: "xp"})
 
 
+def rush_sustained() -> pd.DataFrame:
+    """Per-rush sustained speed: mean speed from 0.5 s to 2.0 s after the snap (or until the play ends / pressure),
+    frames past the LOS only. Defined on every rush that lasts past ~0.8 s, so unlike turn speed it doesn't keep
+    only the reps where the rusher already got to the corner."""
+    f = load("eda_frames", KEY + ["t", "d", "s", "t_stop"])
+    f = f[(f.t > 0.5) & (f.t <= 2.0 + 1e-9) & (f.t <= f.t_stop + 1e-9) & (f.d > 0)]
+    g = f.groupby(KEY).s.agg(["mean", "size"])
+    return g[g["size"] >= 3]["mean"].rename("sustained_speed").reset_index()
+
+
 def rush_xp() -> pd.DataFrame:
     """Per-rush xP summaries from frames up to DEAD_AFTER: peak_xp = highest xP; xp_rise = largest gain in xP over
     any 1.0 s window (how quickly he becomes a threat; xP before 0.5 s counts as 0)."""

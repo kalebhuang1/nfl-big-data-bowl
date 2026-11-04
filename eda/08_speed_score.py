@@ -1,7 +1,8 @@
-"""Edge Speed Score: one number per rusher combining get-off and speed through the turn.
+"""Edge Speed Score: one number per rusher combining get-off and sustained speed.
 
-Components (per rush, from 01): get-off = speed 0.5 s after the snap; turn speed = mean speed while turning inside
-in the first 2.0 s (rushes alive at 2.0 s with a turn). Each player mean is shrunk toward the group mean by its
+Components (per rush): get-off = speed 0.5 s after the snap; sustained speed = mean speed from 0.5 to 2.0 s past the
+LOS, on every rush (common.rush_sustained). It replaced turn speed, which only exists on rushes where the rusher got
+to the corner, i.e. mostly reps he was already winning; sustained speed scores better on every check. Each player mean is shrunk toward the group mean by its
 sample size (empirical Bayes: shrunk = mean + (raw - mean) * n / (n + k), k = within-player variance / true
 between-player variance), so low-snap players aren't ranked on noise. Score = 50 + 10 * z of the equal-weight
 average of the two standardized components (50 = average of the 30 qualified players, 60 = one SD above).
@@ -11,13 +12,13 @@ on even rushes).
 import numpy as np
 import pandas as pd
 
-from common import KEY, OUT, load, md, rush_xp, write
+from common import KEY, OUT, load, md, rush_sustained, rush_xp, write
 
 MIN_SNAPS = 100
-COMP = {"getoff": "speed_0p5", "turn": "L2.0_turn_speed"}
+COMP = {"getoff": "speed_0p5", "sustain": "sustained_speed"}
 
 S = load("eda_snaps")
-S = S.merge(rush_xp(), on=KEY, how="left").sort_values(["game_id", "play_id"])
+S = S.merge(rush_xp(), on=KEY, how="left").merge(rush_sustained(), on=KEY, how="left").sort_values(["game_id", "play_id"])
 S["half"] = S.groupby("nfl_id").cumcount() % 2
 qual = S.groupby("nfl_id").size().loc[lambda v: v >= MIN_SNAPS].index
 
@@ -32,12 +33,12 @@ def shrunk(d: pd.DataFrame, col: str) -> pd.DataFrame:
                          (g["size"] + k), "k": k})
 
 
-def score(d: pd.DataFrame, w_turn: float = 0.5) -> pd.DataFrame:
+def score(d: pd.DataFrame, w_sus: float = 0.5) -> pd.DataFrame:
     parts = {c: shrunk(d, col) for c, col in COMP.items()}
     out = pd.DataFrame({f"{c}_{v}": p[v] for c, p in parts.items() for v in ("raw", "shrunk", "n")}).loc[
         lambda x: x.index.isin(qual)]
     z = {c: (out[f"{c}_shrunk"] - out[f"{c}_shrunk"].mean()) / out[f"{c}_shrunk"].std() for c in COMP}
-    comb = (1 - w_turn) * z["getoff"] + w_turn * z["turn"]
+    comb = (1 - w_sus) * z["getoff"] + w_sus * z["sustain"]
     out["score"] = 50 + 10 * (comb - comb.mean()) / comb.std()
     out.attrs["k"] = {c: p.k.iloc[0] for c, p in parts.items()}
     return out
@@ -53,15 +54,15 @@ Q = Q.join(outc)
 # validation: which mix tracks outcomes best (in-sample) and does the score hold out of sample?
 val = []
 for label, w in [("get-off only", 0.0), ("2:1 get-off", 1 / 3), ("equal (Edge Speed Score)", 0.5),
-                 ("2:1 turn speed", 2 / 3), ("turn speed only", 1.0)]:
+                 ("2:1 sustained speed", 2 / 3), ("sustained speed only", 1.0)]:
     q = score(S, w).join(outc)
     odd = score(S[S.half == 0], w).score
-    even = S[(S.half == 1) & S.nfl_id.isin(qual)].groupby("nfl_id").agg(pr=("pressure", "mean"), xp=("peak_xp", "mean"))
+    even = S[(S.half == 1) & S.nfl_id.isin(qual)].groupby("nfl_id").agg(pr=("pressure", "mean"), xp=("xp_rise", "mean"))
     e = even.join(odd, how="inner")
-    val.append({"weighting": label, "r with xP": q.score.corr(q.peak_xp),
+    val.append({"weighting": label, "r with xP rise": q.score.corr(q.xp_rise),
                 "r with pressure rate": q.score.corr(q.pressure_rate),
                 "out-of-sample r with pressure rate": e.score.corr(e.pr),
-                "out-of-sample r with xP": e.score.corr(e.xp)})
+                "out-of-sample r with xP rise": e.score.corr(e.xp)})
 val = pd.DataFrame(val)
 halves = [score(S[S.half == h]).score for h in (0, 1)]
 r_half = halves[0].corr(halves[1])
@@ -77,7 +78,7 @@ Q.to_csv(OUT / "speed_score.csv")
 
 board = Q.assign(drafted=lambda d: d.draft_year.astype(str) + np.where(
     d.draft_round.notna(), " R" + d.draft_round.fillna(0).astype(int).astype(str), " UDFA"))[
-    ["rank", "name", "pos", "drafted", "rushes", "score", "turn_raw", "getoff_raw", "peak_xp", "xp_rank",
+    ["rank", "name", "pos", "drafted", "rushes", "score", "getoff_raw", "sustain_raw", "peak_xp", "xp_rank",
      "xp_rise", "rise_rank", "pressure_rate", "pr_rank"]]
 lines = ["# Edge Speed Score\n",
          f"{len(Q)} DE/OLB with ≥ {MIN_SNAPS} rushes. Shrinkage strength k (rushes of 'prior' weight): "

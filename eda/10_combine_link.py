@@ -5,7 +5,7 @@
 2. Out-of-sample test vs. a draft-pick baseline: predict each player's game number from (a) draft pick only,
    (b) Combine only, (c) both, fitting on two draft classes and predicting the third (leave-one-draft-year-out).
    If (c) beats (a), the Combine carries information teams' draft decisions didn't fully price in.
-Targets: game get-off and pressure rate (all DL), Edge Speed Score and peak xP (the 30 edges from 08).
+Targets: game get-off and pressure rate (all DL), Edge Speed Score and xP rise (the 30 edges from 08).
 """
 import numpy as np
 import pandas as pd
@@ -36,7 +36,7 @@ P = P[P.rushes >= MIN_RUSHES].join(cr[["ten_yd_split", "forty", "vertical", "bro
 P["group"] = np.where(P.edge_share >= 0.5, "edge", "interior")
 P["log_pick"] = np.log(P.draft_overall_pick)
 P["burst"] = -P.ten_yd_split                       # sign flipped so higher = faster
-S = pd.read_csv(OUT / "speed_score.csv").set_index("nfl_id")[["score", "peak_xp"]].rename(
+S = pd.read_csv(OUT / "speed_score.csv").set_index("nfl_id")[["score", "xp_rise"]].rename(
     columns={"score": "edge_speed_score"})
 P = P.join(S)
 
@@ -97,7 +97,7 @@ rows = []
 for y, lab, d, extra in [("getoff", "game get-off (all DL)", P, " + C(group)"),
                          ("pressure_rate", "pressure rate (all DL)", P, " + C(group)"),
                          ("edge_speed_score", "Edge Speed Score (edges)", P[P.edge_speed_score.notna()], ""),
-                         ("peak_xp", "peak xP (edges)", P[P.edge_speed_score.notna()], "")]:
+                         ("xp_rise", "xP rise (edges)", P[P.edge_speed_score.notna()], "")]:
     d = d.dropna(subset=[y, "burst", "combine_weight", "log_pick"])
     rows.append({"predicting": lab, "n": len(d), **loyo(d, y, extra)})
 T2 = pd.DataFrame(rows)
@@ -126,9 +126,9 @@ def paths(d: pd.DataFrame, chain: list, ctrl: str) -> dict:
     else:
         m1, m2 = chain[1], chain[2]
         out["via get-off only"] = co[1][x] * co[3][m1]
-        out["via turn speed only"] = co[2][x] * co[3][m2]
-        out["via get-off → turn speed"] = co[1][x] * co[2][m1] * co[3][m2]
-        out["indirect"] = out["via get-off only"] + out["via turn speed only"] + out["via get-off → turn speed"]
+        out["via sustained speed only"] = co[2][x] * co[3][m2]
+        out["via get-off → sustained speed"] = co[1][x] * co[2][m1] * co[3][m2]
+        out["indirect"] = out["via get-off only"] + out["via sustained speed only"] + out["via get-off → sustained speed"]
     return out
 
 
@@ -144,13 +144,13 @@ def mediation(d: pd.DataFrame, chain: list, ctrl: str, n: int = 4000) -> pd.Data
 M1 = mediation(P, ["burst", "getoff", "pressure_rate"], " + combine_weight + C(group)")
 E = pd.read_csv(OUT / "players.csv").set_index("nfl_id")
 E["burst"] = E.ten_yd_split_z                     # already signed + = faster (06)
-M2 = mediation(E, ["burst", "getoff_speed", "game_turn_speed", "peak_xp"], " + combine_weight")
+M2 = mediation(E, ["burst", "getoff_speed", "sustained_speed", "xp_rise"], " + combine_weight")
 lines += ["## 3. Mediation: does the 10-yd split reach pressure through game movement?\n",
           "Standardized effects (per SD of 10-yd speed). total = the 10-yd split's overall link to the outcome; "
           "indirect = the part that runs through game movement; direct = what's left. Bootstrap 95% CIs (players "
           "resampled).\n",
           "### All DL: 10-yd split → game get-off → pressure rate (controls weight, position group)\n",
           md(M1), "\n",
-          "### Edges: 10-yd split → get-off → turn speed → peak xP (controls weight)\n", md(M2), "\n"]
+          "### Edges: 10-yd split → get-off → sustained speed → xP rise (controls weight)\n", md(M2), "\n"]
 write("10_combine_link.md", "\n".join(lines))
 P.to_csv(OUT / "combine_link_players.csv")

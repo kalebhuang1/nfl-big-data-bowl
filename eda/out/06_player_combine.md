@@ -28,6 +28,7 @@ Players per pair:
 | mean peak xP (≤ 3 s)                 |                                       0.95 |
 | mean xP rise (≤ 3 s)                 |                                       0.96 |
 | get-off speed at 0.5 s               |                                       0.97 |
+| sustained speed (0.5–2.0 s)          |                                       0.96 |
 | game bend (p90 lateral accel, ≤ 2 s) |                                       0.93 |
 | speed through turn (≤ 2 s)           |                                       0.89 |
 | turn tightness (≤ 2 s)               |                                       0.65 |

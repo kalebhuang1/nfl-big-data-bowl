@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
-from common import CACHE, DEAD_AFTER, DT, KEY, load, md, rush_xp, write
+from common import CACHE, DEAD_AFTER, DT, KEY, load, md, rush_sustained, rush_xp, write
 
 MIN_SNAPS = 100
 MIN_SEASON = 50
@@ -65,7 +65,8 @@ SC = {"strain_fixed": f"strain|fixed|{MAIN}", "strain_ghost": f"strain|ghost|{MA
 rush = alive.groupby(KEY).agg(**{f"{k}_sum": (c, "sum") for k, c in SC.items()}, frames=("t", "size")).reset_index()
 pk = X[X.t <= DEAD_AFTER + 1e-9].groupby(KEY)[["xp_fixed", "xp_ghost", "xp_synth"]].max().add_prefix(
     "peak_").reset_index()
-R = S.merge(rush, on=KEY).merge(pk, on=KEY, how="left").merge(rush_xp()[KEY + ["xp_rise"]], on=KEY, how="left")
+R = S.merge(rush, on=KEY).merge(pk, on=KEY, how="left").merge(rush_xp()[KEY + ["xp_rise"]], on=KEY, how="left").merge(
+    rush_sustained(), on=KEY, how="left")
 R = R.sort_values(["game_id", "play_id"])
 
 METRICS = {"pressure rate (actual)": "pressure", "STRAIN, fixed spot": "strain_fixed",
@@ -77,18 +78,18 @@ METRICS = {"pressure rate (actual)": "pressure", "STRAIN, fixed spot": "strain_f
 
 def player(d: pd.DataFrame) -> pd.DataFrame:
     """Per-player values. STRAIN is averaged over frames (as in the paper), the rest over rushes. The Edge Speed
-    Score is rebuilt from just these rushes (equal-weight z of get-off and turn speed; 06's light shrinkage is
+    Score is rebuilt from just these rushes (equal-weight z of get-off and sustained speed; 06's light shrinkage is
     skipped, it moves 100+-rush players by < 5%)."""
     a = d.groupby("nfl_id").agg(pressure=("pressure", "mean"), peak_xp_fixed=("peak_xp_fixed", "mean"),
                                 peak_xp_ghost=("peak_xp_ghost", "mean"), peak_xp_synth=("peak_xp_synth", "mean"),
                                 xp_rise=("xp_rise", "mean"),
                                 getoff=("speed_0p5", "mean"),
-                                turn=("L2.0_turn_speed", "mean"), n=("frames", "sum"),
+                                sustain=("sustained_speed", "mean"), n=("frames", "sum"),
                                 **{f"{k}_sum": (f"{k}_sum", "sum") for k in SC})
     for k in SC:
         a[k] = a[f"{k}_sum"] / a.n
     z = lambda v: (v - v.mean()) / v.std()
-    a["speed_score"] = 50 + 10 * z((z(a.getoff) + z(a.turn)) / 2)
+    a["speed_score"] = 50 + 10 * z((z(a.getoff) + z(a.sustain)) / 2)
     a["blend"] = 50 + 10 * z((z(a.strain_ghost) + z(a.peak_xp_synth)) / 2)     # Rush Threat Score
     return a
 
