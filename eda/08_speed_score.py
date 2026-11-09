@@ -1,7 +1,7 @@
 """Edge Speed Score: one number per rusher combining get-off and sustained speed.
 
 Components (per rush): get-off = speed 0.5 s after the snap; sustained speed = mean speed from 0.5 to 2.0 s past the
-LOS, on every rush (common.rush_sustained). It replaced turn speed, which only exists on rushes where the rusher got
+LOS, on every rush (common.rush_sustained). Both are adjusted for down and distance first (common.rush_speed_adj). It replaced turn speed, which only exists on rushes where the rusher got
 to the corner, i.e. mostly reps he was already winning; sustained speed scores better on every check. Each player mean is shrunk toward the group mean by its
 sample size (empirical Bayes: shrunk = mean + (raw - mean) * n / (n + k), k = within-player variance / true
 between-player variance), so low-snap players aren't ranked on noise. Score = 50 + 10 * z of the equal-weight
@@ -12,13 +12,13 @@ on even rushes).
 import numpy as np
 import pandas as pd
 
-from common import KEY, OUT, load, md, rush_sustained, rush_xp, write
+from common import KEY, OUT, load, md, rush_speed_adj, rush_xp, write
 
 MIN_SNAPS = 100
-COMP = {"getoff": "speed_0p5", "sustain": "sustained_speed"}
+COMP = {"getoff": "getoff_adj", "sustain": "sustained_adj"}
 
 S = load("eda_snaps")
-S = S.merge(rush_xp(), on=KEY, how="left").merge(rush_sustained(), on=KEY, how="left").sort_values(["game_id", "play_id"])
+S = S.merge(rush_xp(), on=KEY, how="left").merge(rush_speed_adj(), on=KEY, how="left").sort_values(["game_id", "play_id"])
 S["half"] = S.groupby("nfl_id").cumcount() % 2
 qual = S.groupby("nfl_id").size().loc[lambda v: v >= MIN_SNAPS].index
 

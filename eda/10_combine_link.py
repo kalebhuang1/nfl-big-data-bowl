@@ -144,13 +144,13 @@ def mediation(d: pd.DataFrame, chain: list, ctrl: str, n: int = 4000) -> pd.Data
 M1 = mediation(P, ["burst", "getoff", "pressure_rate"], " + combine_weight + C(group)")
 E = pd.read_csv(OUT / "players.csv").set_index("nfl_id")
 E["burst"] = E.ten_yd_split_z                     # already signed + = faster (06)
-M2 = mediation(E, ["burst", "getoff_speed", "sustained_speed", "xp_rise"], " + combine_weight")
+M2 = mediation(E, ["burst", "getoff_adj", "sustained_adj", "xp_rise"], " + combine_weight")
 lines += ["## 3. Mediation: does the 10-yd split reach pressure through game movement?\n",
           "Standardized effects (per SD of 10-yd speed). total = the 10-yd split's overall link to the outcome; "
           "indirect = the part that runs through game movement; direct = what's left. Bootstrap 95% CIs (players "
           "resampled).\n",
           "### All DL: 10-yd split → game get-off → pressure rate (controls weight, position group)\n",
           md(M1), "\n",
-          "### Edges: 10-yd split → get-off → sustained speed → xP rise (controls weight)\n", md(M2), "\n"]
+          "### Edges: 10-yd split → get-off → sustained speed (both adjusted for down and distance) → xP rise (controls weight)\n", md(M2), "\n"]
 write("10_combine_link.md", "\n".join(lines))
 P.to_csv(OUT / "combine_link_players.csv")

@@ -1,6 +1,6 @@
 # Project notes: edge rushers, get-off and sustained speed, and the Combine
 
-The running record of what we've built and found, and the numbers we'll need for the writeup. Full tables are
+The running record of what we've built and found, and the numbers we'll need for the writeup. Every feature is defined in `eda/fig/feature_definitions.md`. Full tables are
 in `eda/out/`, figures in `eda/fig/`, and code in `eda/01`–`10` (run in order after `pipeline/build_cache.py`).
 
 **Sample:** regular-season pass rushes by DE/OLB lined up at `EDGE`, 2023–25. That's 13,966 rushes from
@@ -14,9 +14,9 @@ in `eda/out/`, figures in `eda/fig/`, and code in `eda/01`–`10` (run in order 
    and expected pressure (xP) scores AUC 0.85 on held-out seasons.
 2. **Edge rushers get pressure through a quick get-off and keeping their speed after the snap.** Get-off (speed at
    0.5 s) plus sustained speed (0.5–2.0 s, every rush) form the **Edge Speed Score**, which tracks how fast a rusher
-   threatens the pocket (xP rise, r = 0.71) and his pressure rate (0.63).
+   threatens the pocket (xP rise, r = 0.69) and his pressure rate (0.56). Both speeds are adjusted for down and distance.
 4. **The Combine's 10-yd split carries over to games** across 60 DL, adds information beyond draft position, and
-   reaches xP rise mostly *through* game movement (77%). **The bend drills don't carry over** (r ≈ 0).
+   reaches xP rise mostly *through* game movement (67%). **The bend drills don't carry over** (r ≈ 0).
 5. **Coaching takeaway (null result):** the drills test tight, slow turns. Game turns are wide arcs taken at speed.
    So bend-drill scores shouldn't be read as in-game bend.
 
@@ -32,7 +32,7 @@ in `eda/out/`, figures in `eda/fig/`, and code in `eda/01`–`10` (run in order 
 | **STRAIN** | Nguyen, Yurko & Matthews (2023): closing speed ÷ distance to the QB, computed against the ghost QB. Distance is floored at 1 yd and the value is smoothed over the last 0.5 s. | `05` |
 | **Rush Threat Score** | Our synthesis inspired by STRAIN: the average of z(STRAIN) and z(peak xP), on a 50 ± 10 scale. | `05` |
 | **Combine link** | 10-yd split → game get-off for all DL, out-of-sample comparison against draft position, and mediation (Combine → movement → pressure) with bootstrap CIs. | `10` |
-| **Edge Speed Score** | Equal-weight get-off (speed at 0.5 s) + sustained speed (mean speed from 0.5 to 2.0 s past the LOS, every rush; `common.rush_sustained`). Each is shrunk toward the group mean by about 6 rushes, then scaled to 50 ± 10. | `08` |
+| **Edge Speed Score** | Equal-weight get-off (speed at 0.5 s) + sustained speed (mean speed from 0.5 to 2.0 s past the LOS, every rush; `common.rush_sustained`), both adjusted for down and distance (`common.rush_speed_adj`). Each is shrunk toward the group mean by about 7 rushes, then scaled to 50 ± 10. | `08` |
 
 Turn speed (used in the rush-level landmark tests, no longer in the score) is the *average speed during the turning frames* (heading change ≥ 20°/s inside, at ≥ 3 yd/s, past the
 LOS), not top speed.
@@ -91,7 +91,7 @@ LOS), not top speed.
 | STRAIN | 0.94 | **0.72** | **0.48** | 0.58 |
 | Peak xP | **0.95** | 0.65 | 0.34 | **0.74** |
 | **Rush Threat Score** | **0.95** | **0.72** | 0.44 | 0.73 |
-| **Edge Speed Score** | 0.96 | 0.63 | 0.38 | 0.49 |
+| **Edge Speed Score** | 0.95 | 0.56 | 0.33 | 0.41 |
 
 **Player measures built on the ghost QB (xP, STRAIN) use only the first 3.0 s of each rush** (`DEAD_AFTER` in
 `common.py`). The median time to throw is 2.8 s, 14.5% of rushes peaked after 3 s, and by then the real QB has often
@@ -102,21 +102,33 @@ ones who get there fastest. The earliest slope (xP gain from 0.5 to 1.0 s, as xP
 more closely (r = 0.66 vs. 0.50 for peak xP), but it predicts pressure less well (0.58 vs. 0.65): at 1.0 s, 77% of
 rushes are still under 2% xP, so it mostly restates get-off, which the Edge Speed Score already measures directly.
 
-The halves test has 30 players, and the seasons test has 28 season pairs from 18 players. All of these metrics beat
-past pressure rate at predicting future pressure. The ranking between them shifts across tests and is within noise.
+The halves test has 30 players, and the seasons test has 28 season pairs from 18 players. STRAIN, xP and Rush Threat
+beat past pressure rate at predicting future pressure on the seasons test. The Edge Speed Score, once adjusted for down
+and distance, roughly ties it (halves 0.33 vs. 0.34; seasons 0.41 vs. 0.39), so don't claim it beats past pressure. The
+ranking between metrics shifts across tests and is within noise.
 
 **Edge Speed Score:**
-- **Why sustained speed, not turn speed:** turn speed only exists on rushes where the rusher got to the corner (36%
+- **Why sustained speed, not turn speed (compared before the down-and-distance adjustment):** turn speed only exists on rushes where the rusher got to the corner (36%
   of rushes), which are mostly reps he was already winning. At the player level, how *often* he turns predicted
   pressure as well as how fast (0.55 vs. 0.50), and turn speed lost significance once turn frequency was controlled.
   Sustained speed uses every rush and beats the turn-speed score on every check: xP rise 0.71 vs. 0.63, out-of-sample
   pressure 0.59 vs. 0.57, reliability 0.96 vs. 0.93, 10-yd split 0.62 vs. 0.56. Rankings barely change (ρ = 0.95).
 - **Rush level, no selection:** speed past the LOS on every rush alive at 2.0 s gives +4.8 pp/SD (vs. +3.5 for turn
   speed on turning rushes), and +3.3 even on rushes that never turned.
-- **Equal weights:** out-of-sample r = 0.59 with pressure rate, vs. 0.54 for get-off alone and 0.53 for sustained
+- **Down and distance:** usage varies (3rd-and-7+ is 3% to 37% of a player's rushes), and rushers are faster on passing
+  downs: relative to 1st & 7–10, +0.33 get-off and +0.52 sustained on 3rd & 7–10, but +0.20 and +0.27 on 3rd & 1–3. The
+  effects come from a regression with player intercepts, so better rushers playing more 3rd downs doesn't inflate them
+  (a simple difference in averages overstates them by about 10%). Adjusting lowers r with pressure rate from 0.63 to
+  0.56 and xP rise from 0.71 to 0.69; r with the unadjusted score is 0.98. Passing-down specialists had been getting
+  credit for their situation. Play action is not adjusted for: it's a larger effect (−0.47 get-off, −0.78 sustained), but
+  controlling for it weakens the link to pressure (0.51) and lifts Burch to 8th.
+- **Equal weights:** out-of-sample r = 0.55 with pressure rate, vs. 0.50 for get-off alone and 0.47 for sustained
   speed alone.
-- **Top 5:** Chop Robinson, Will Anderson, Jack Sawyer (only 127 rushes), YaYa Diaby, Jared Verse.
-- **Fast but not converting:** Sawyer (3rd, 13th in pressure) and Nic Scourton (6th, 20th). Speed is necessary,
+- **Leaderboard (fig10) shows 200+ rushes only (19 players).** Top 5: Chop Robinson, Will Anderson, YaYa Diaby, Jared
+  Verse, Lukas Van Ness. Correlations and the Combine analysis still use all 30. Below 200 rushes a rank can hinge on a
+  game or two: Jack Sawyer (127 rushes) ranks 2nd of 30, but 40% of his rushes came in two games, and resampling by game
+  puts him anywhere from 1st to 16th. Among the 19: r = 0.67 with pressure rate, 0.72 with xP rise.
+- **Fast but not converting:** among all 30, Nic Scourton (8th, 20th in pressure) and Lukas Van Ness (6th, 16th). Speed is necessary,
   not sufficient. **Jordan Burch** is the reverse case for xP rise: his spikes come disproportionately on play
   action / heavy sets and convert to pressure half as often as other edges' (ghost-QB artifact; check film).
 
@@ -124,10 +136,10 @@ past pressure rate at predicting future pressure. The ranking between them shift
 
 | | n | r |
 |---|---:|---:|
-| **10-yd split → game get-off** | 21 | **0.52** |
+| **10-yd split → game get-off (adjusted for down and distance)** | 21 | **0.50** |
 | 10-yd split → game bend | 21 | 0.65 |
-| **10-yd split → sustained speed** | 21 | **0.58** |
-| 10-yd split → Edge Speed Score | 21 | 0.62 |
+| **10-yd split → sustained speed (adjusted)** | 21 | **0.55** |
+| 10-yd split → Edge Speed Score | 21 | 0.60 |
 | 10-yd split → xP rise | 21 | 0.52 |
 | Bend drill composite (hoop / pass rush / body control) → game bend | 30 | −0.07 |
 | Bend drill composite → pressure rate | 30 | −0.02 |
@@ -145,9 +157,11 @@ past pressure rate at predicting future pressure. The ranking between them shift
   - For pressure rate, the split adds nothing beyond draft pick out of sample (0.60 vs. 0.59).
 - **Mediation: the Combine → threat link runs mostly through game movement.**
   - All DL, 10-yd split → get-off → pressure rate: total 0.40 (0.04 to 0.71), indirect 0.20 (−0.01 to 0.45).
-  - **Edges, 10-yd split → get-off → sustained speed → xP rise: total 0.58 (0.29 to 0.82), indirect 0.45 (0.13 to
-    0.82), 77% of the total**, mostly through sustained speed (0.29). This is significant with n = 21; with turn speed
-    it wasn't (indirect 0.29, CI crossing 0).
+  - **Edges, 10-yd split → get-off → sustained speed → xP rise: total 0.58 (0.29 to 0.82), indirect 0.39 (0.07 to
+    0.73), 67% of the total**, mostly through sustained speed (0.25, CI −0.02 to 0.53). The combined path is significant
+    with n = 21; the sustained-speed path alone narrowly isn't.
+  - **Projecting the score is weak so far.** Edges only (n = 19), held-out draft class, Edge Speed Score: draft pick
+    0.31, Combine 0.21, pick + Combine 0.21. The 10-yd split still adds in-sample beyond pick (β = 0.48, p = 0.04).
   - The all-DL indirect path is still borderline.
 - **The drills agree with each other** (r = 0.31–0.52 across ~110 DL), so they measure something consistent. It
   just isn't game bend.
@@ -196,10 +210,10 @@ past pressure rate at predicting future pressure. The ranking between them shift
 | fig05 | xP calibration and model checks |
 | fig07 | Turn radius vs. speed: games vs. drills |
 | fig08 | Combine → game scorecard |
-| fig10 | Edge Speed Score leaderboard: get-off, sustained speed, xP rise and pressure rate |
+| fig10 | Edge Speed Score leaderboard, 200+ rushes: get-off and sustained speed (adjusted for down and distance), xP rise, pressure rate |
 | fig13 | Film comparison, same snap (Rams vs. Cardinals, 2024 Wk 17, Q2 1:56): Verse keeps speed through the arc and gets pressure; Young is chipped and stalls |
 | fig14 | Correlation grid across players: Combine & draft → game movement → xP rise, STRAIN, pressure |
-| fig15 | Edge Speed Score vs. xP rise (players): faster movers threaten the pocket faster, r = 0.71 |
+| fig15 | Edge Speed Score vs. xP rise (players): faster movers threaten the pocket faster, r = 0.69 |
 
 ## Open items
 

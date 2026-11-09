@@ -34,7 +34,7 @@ Player-level STRAIN below uses: **smoothed 0.5 s, 1-yd floor**.
 | peak xP + STRAIN features             |                                 0.95 |                          0.77 |                                 0.34 |                                 0.65 |
 | xP rise (official xP)                 |                                 0.96 |                          0.77 |                                 0.32 |                                 0.63 |
 | Rush Threat Score (STRAIN + xP blend) |                                 0.95 |                          0.75 |                                 0.44 |                                 0.72 |
-| Edge Speed Score                      |                                 0.96 |                          0.80 |                                 0.38 |                                 0.63 |
+| Edge Speed Score                      |                                 0.95 |                          0.79 |                                 0.33 |                                 0.56 |
 
 
 ## 2b. Player level: one season → the next season
@@ -51,5 +51,5 @@ Player-level STRAIN below uses: **smoothed 0.5 s, 1-yd floor**.
 | peak xP + STRAIN features             |                          0.74 |                                 0.74 |
 | xP rise (official xP)                 |                          0.74 |                                 0.75 |
 | Rush Threat Score (STRAIN + xP blend) |                          0.73 |                                 0.73 |
-| Edge Speed Score                      |                          0.69 |                                 0.49 |
+| Edge Speed Score                      |                          0.64 |                                 0.41 |
 

@@ -20,7 +20,7 @@ Cells = r between predicted and actual for players in the held-out draft class. 
 |:-------------------------|----:|----------------:|------------------:|---------------:|-----------------:|----------------------:|-----:|
 | game get-off (all DL)    |  51 |            0.57 |              0.69 |           0.68 |             0.75 |                  0.36 | 0.04 |
 | pressure rate (all DL)   |  51 |            0.43 |              0.60 |           0.46 |             0.59 |                  0.27 | 0.20 |
-| Edge Speed Score (edges) |  19 |          nan    |              0.45 |           0.40 |             0.43 |                  0.50 | 0.02 |
+| Edge Speed Score (edges) |  19 |          nan    |              0.31 |           0.21 |             0.21 |                  0.48 | 0.04 |
 | xP rise (edges)          |  19 |          nan    |              0.52 |           0.37 |             0.37 |                  0.48 | 0.04 |
 
 
@@ -39,14 +39,14 @@ Standardized effects (per SD of 10-yd speed). total = the 10-yd split's overall 
 | indirect |       0.20 | -0.01 to +0.45 |             0.51 |  60 |
 
 
-### Edges: 10-yd split → get-off → sustained speed → xP rise (controls weight)
+### Edges: 10-yd split → get-off → sustained speed (both adjusted for down and distance) → xP rise (controls weight)
 
 |                               |   estimate | 95% CI         |   share of total |   n |
 |:------------------------------|-----------:|:---------------|-----------------:|----:|
 | total                         |       0.58 | +0.29 to +0.82 |             1.00 |  21 |
-| direct                        |       0.13 | -0.25 to +0.46 |             0.23 |  21 |
-| via get-off only              |       0.03 | -0.11 to +0.31 |             0.06 |  21 |
-| via sustained speed only      |       0.29 | +0.03 to +0.61 |             0.50 |  21 |
-| via get-off → sustained speed |       0.13 | -0.10 to +0.35 |             0.22 |  21 |
-| indirect                      |       0.45 | +0.13 to +0.82 |             0.77 |  21 |
+| direct                        |       0.19 | -0.15 to +0.54 |             0.33 |  21 |
+| via get-off only              |       0.04 | -0.11 to +0.33 |             0.07 |  21 |
+| via sustained speed only      |       0.25 | -0.02 to +0.53 |             0.44 |  21 |
+| via get-off → sustained speed |       0.10 | -0.10 to +0.28 |             0.17 |  21 |
+| indirect                      |       0.39 | +0.07 to +0.73 |             0.67 |  21 |
 

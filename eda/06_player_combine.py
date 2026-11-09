@@ -11,7 +11,7 @@ import statsmodels.formula.api as smf
 from scipy import stats
 from scipy.signal import savgol_filter
 
-from common import DT, KEY, OUT, load, md, rush_sustained, rush_xp, write
+from common import DT, KEY, OUT, load, md, rush_speed_adj, rush_sustained, rush_xp, write
 
 MIN_SNAPS = 100
 DRILLS = {"RUN_THE_HOOP_DRILL": "hoop", "PASS_RUSH_DRILL": "pass_rush_drill", "BODY_CONTROL_DRILL": "body_control"}
@@ -54,11 +54,13 @@ drill_n = both.notna().astype(int).T @ both.notna().astype(int)
 
 # --- Game --------------------------------------------------------------------------------------------------------
 S = load("eda_snaps")
-S = S.merge(rush_xp(), on=KEY, how="left").merge(rush_sustained(), on=KEY, how="left")
+S = S.merge(rush_xp(), on=KEY, how="left").merge(rush_sustained(), on=KEY, how="left").merge(
+    rush_speed_adj(), on=KEY, how="left")
 T = "L2.0_"
 G_ALL = S.groupby("nfl_id").agg(snaps=("pressure", "size"), pressure_rate=("pressure", "mean"),
                             peak_xp=("peak_xp", "mean"), xp_rise=("xp_rise", "mean"),
                             getoff_speed=("speed_0p5", "mean"), sustained_speed=("sustained_speed", "mean"),
+                            getoff_adj=("getoff_adj", "mean"), sustained_adj=("sustained_adj", "mean"),
                             getoff_time=("player_get_off", "mean"), game_bend=(T + "bend_p90", "mean"),
                             game_turn_speed=(T + "turn_speed", "mean"), game_tightness=(T + "tight_kappa", "mean"),
                             turn_share=(T + "turn_frames", lambda v: (v >= 3).mean()),

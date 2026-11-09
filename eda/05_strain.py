@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
 
-from common import CACHE, DEAD_AFTER, DT, KEY, load, md, rush_sustained, rush_xp, write
+from common import CACHE, DEAD_AFTER, DT, KEY, load, md, rush_speed_adj, rush_xp, write
 
 MIN_SNAPS = 100
 MIN_SEASON = 50
@@ -66,7 +66,7 @@ rush = alive.groupby(KEY).agg(**{f"{k}_sum": (c, "sum") for k, c in SC.items()},
 pk = X[X.t <= DEAD_AFTER + 1e-9].groupby(KEY)[["xp_fixed", "xp_ghost", "xp_synth"]].max().add_prefix(
     "peak_").reset_index()
 R = S.merge(rush, on=KEY).merge(pk, on=KEY, how="left").merge(rush_xp()[KEY + ["xp_rise"]], on=KEY, how="left").merge(
-    rush_sustained(), on=KEY, how="left")
+    rush_speed_adj(), on=KEY, how="left")
 R = R.sort_values(["game_id", "play_id"])
 
 METRICS = {"pressure rate (actual)": "pressure", "STRAIN, fixed spot": "strain_fixed",
@@ -78,13 +78,13 @@ METRICS = {"pressure rate (actual)": "pressure", "STRAIN, fixed spot": "strain_f
 
 def player(d: pd.DataFrame) -> pd.DataFrame:
     """Per-player values. STRAIN is averaged over frames (as in the paper), the rest over rushes. The Edge Speed
-    Score is rebuilt from just these rushes (equal-weight z of get-off and sustained speed; 06's light shrinkage is
+    Score is rebuilt from just these rushes (equal-weight z of get-off and sustained speed, adjusted for down and distance; 06's light shrinkage is
     skipped, it moves 100+-rush players by < 5%)."""
     a = d.groupby("nfl_id").agg(pressure=("pressure", "mean"), peak_xp_fixed=("peak_xp_fixed", "mean"),
                                 peak_xp_ghost=("peak_xp_ghost", "mean"), peak_xp_synth=("peak_xp_synth", "mean"),
                                 xp_rise=("xp_rise", "mean"),
-                                getoff=("speed_0p5", "mean"),
-                                sustain=("sustained_speed", "mean"), n=("frames", "sum"),
+                                getoff=("getoff_adj", "mean"),
+                                sustain=("sustained_adj", "mean"), n=("frames", "sum"),
                                 **{f"{k}_sum": (f"{k}_sum", "sum") for k in SC})
     for k in SC:
         a[k] = a[f"{k}_sum"] / a.n

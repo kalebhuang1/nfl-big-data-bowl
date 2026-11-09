@@ -50,7 +50,7 @@ def game_metrics(fr: pd.DataFrame, tu: pd.DataFrame) -> pd.DataFrame:
 G = game_metrics(past, turn)
 G["pressure_rate"] = S[S.nfl_id.isin(keep)].groupby("nfl_id").pressure.mean()
 P0 = pd.read_csv(CACHE.parent / "eda" / "out" / "players.csv", index_col=0)
-G = G.join(P0[["game_bend", "game_turn_speed", "getoff_speed", "peak_xp", "combine_weight"]])
+G = G.join(P0[["game_bend", "game_turn_speed", "getoff_speed", "getoff_adj", "peak_xp", "combine_weight"]])
 
 # split-half reliability of the new game metrics (odd / even rushes)
 snap_no = S.sort_values(["game_id", "play_id"]).assign(h=lambda d: d.groupby("nfl_id").cumcount() % 2)
@@ -96,7 +96,7 @@ reg_tbl["median_alat"] = regime.assign(a=regime.s ** 2 / regime.R).groupby("dril
 # --- correlations -------------------------------------------------------------------------------------------------
 P = G.join(C, how="left")
 TARGETS = ["game_bend", "game_turn_speed", "alat_p95_all", "speed_in_R_band", "speed_cost_of_turning",
-           "top_speed_2p5s", "getoff_speed", "peak_xp"]
+           "top_speed_2p5s", "getoff_speed", "getoff_adj", "peak_xp"]
 
 
 def corr(x, y, partial_weight=False):

@@ -2,6 +2,7 @@
 from pathlib import Path
 
 import matplotlib
+import numpy as np
 import pandas as pd
 
 matplotlib.use("Agg")
@@ -72,6 +73,25 @@ def rush_sustained() -> pd.DataFrame:
     f = f[(f.t > 0.5) & (f.t <= 2.0 + 1e-9) & (f.t <= f.t_stop + 1e-9) & (f.d > 0)]
     g = f.groupby(KEY).s.agg(["mean", "size"])
     return g[g["size"] >= 3]["mean"].rename("sustained_speed").reset_index()
+
+
+def rush_speed_adj() -> pd.DataFrame:
+    """Per-rush get-off and sustained speed with down and distance held constant (getoff_adj, sustained_adj). For each,
+    OLS on every rush: speed = player intercept + situation effect (12 cells: down 1 / 2 / 3+ by 1-3 / 4-6 / 7-10 / 11+
+    yards to go; 1st & 7-10 is the baseline). Player intercepts make the situation effects within-player, so they aren't
+    inflated by better rushers playing more passing downs. The effect, centered so the overall mean is unchanged, is
+    subtracted from each rush; a player's mean adjusted speed is his intercept plus a constant."""
+    S = load("eda_snaps", KEY + ["down", "yards_to_go", "speed_0p5"]).merge(rush_sustained(), on=KEY, how="left")
+    ytg = pd.cut(S.yards_to_go, [0, 3, 6, 10, 99], labels=["1-3", "4-6", "7-10", "11+"]).astype(str)
+    S["sit"] = S.down.clip(upper=3).astype(int).astype(str) + "&" + ytg
+    for col, new in [("speed_0p5", "getoff_adj"), ("sustained_speed", "sustained_adj")]:
+        d = S.dropna(subset=[col])
+        X = pd.get_dummies(d.sit, dtype=float).drop(columns="1&7-10")
+        y = d[col] - d.groupby("nfl_id")[col].transform("mean")
+        beta = np.linalg.lstsq(X - X.groupby(d.nfl_id).transform("mean"), y, rcond=None)[0]
+        eff = X.values @ beta
+        S.loc[d.index, new] = d[col] - (eff - eff.mean())
+    return S[KEY + ["getoff_adj", "sustained_adj"]]
 
 
 def rush_xp() -> pd.DataFrame:
