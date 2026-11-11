@@ -101,7 +101,6 @@ evidence and the tool for showing single plays.
 - **Beyond draft position:** with draft pick in the model, the split still predicts the Edge Speed Score (β = 0.48,
   p = 0.04, n = 19). Predicting the score for a held-out draft class is weak (draft pick 0.31, Combine 0.21), so
   don't present a prospect projection.
-  We don't pool the positions.
 - **Individual bend drills:** none of the hoop, pass rush or body control scores relates significantly to xP rise,
   the Edge Speed Score or sustained speed. Across 55 drill × game tests, 3 reached p < .05, about what chance gives.
 - **Speed in the drills is a weak hint at most:** average speed while turning in the drills correlates 0.25–0.35 with
