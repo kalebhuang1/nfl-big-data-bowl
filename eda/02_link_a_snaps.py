@@ -12,7 +12,7 @@ import pandas as pd
 import statsmodels.formula.api as smf
 from sklearn.metrics import roc_auc_score
 
-from common import load, md, write
+from common import KEY, load, md, rush_sustained, write
 
 S = load("eda_snaps")
 S["y"] = S.pressure.astype(int)
@@ -108,4 +108,15 @@ lines += ["## D. Are get-off and bend separate on a snap?\n"]
 cc = a[["speed_0p5", "player_get_off", f"L{T}_bend_p90", f"L{T}_tight_kappa", f"L{T}_turn_speed",
         f"L{T}_dist_p"]].corr(method="spearman")
 lines += ["Spearman correlations among snap features (alive at 2.0 s):\n", md(cc, floatfmt=".2f"), "\n"]
+
+# sustained speed (the Edge Speed Score component): defined on every rush, so no selection on reaching the corner
+a = a.merge(rush_sustained(), on=KEY, how="left")
+sus = pd.DataFrame([
+    {"feature": "sustained speed (0.5-2.0 s), every rush", **assoc(a, "sustained_speed")},
+    {"feature": "sustained speed, rushes with no turn by 2.0 s", **assoc(a[~a.turned], "sustained_speed")},
+    {"feature": "get-off (speed at 0.5 s), every rush", **assoc(a, "speed_0p5")},
+    {"feature": "turn speed, rushes with a turn only", **assoc(a, f"L{T}_turn_speed")}])
+lines += ["## E. Sustained speed (T = 2.0 s)\n",
+          "Same model as B. Turn speed exists only on rushes where the rusher reached the corner; sustained speed "
+          "uses every rush alive at 2.0 s.\n", md(sus, index=False, floatfmt=".3f"), "\n"]
 write("02_link_a_snaps.md", "\n".join(lines))

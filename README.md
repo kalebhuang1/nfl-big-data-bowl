@@ -12,15 +12,15 @@ pressure? Full outline: [`Plans/outline_2026-10-16.pdf`](Plans/outline_2026-10-1
 |---|---|
 | `pipeline/build_cache.py` | Raw CSVs → `cache/*.parquet`, plus the pass-rush snap and frame tables |
 | `eda/01_features.py` | Frame and snap features against a pocket proxy (the QB isn't tracked) |
-| `eda/02_link_a_snaps.py` | Rush-level: turning vs. later pressure (landmark design) |
+| `eda/02_link_a_snaps.py` | Rush-level: speed and turning vs. later pressure (landmark design) |
 | `eda/03_xp_frames.py` | First expected-pressure model (fixed QB spot) and the turning → xP test |
 | `eda/04_ghost_qb.py` | Ghost QB (leakage-safe QB location) and the **official xP** (ghost QB + STRAIN-style inputs) |
-| `eda/05_strain.py` | STRAIN (Nguyen et al. 2023) without a tracked QB; xP / STRAIN / Rush Threat Score compared |
+| `eda/05_strain.py` | STRAIN (Nguyen et al. 2023) without a tracked QB; xP / STRAIN / Edge Speed Score compared |
 | `eda/06_player_combine.py` | Player-level and Combine → game correlations |
 | `eda/07_bend_workarounds.py` | Why Combine bend fails; alternative bend / speed definitions |
-| `eda/08_speed_score.py` | Edge Speed Score: get-off + speed through the turn, validated and ranked |
-| `eda/09_figures.py` | All figures (fig01–fig12), each built to stand alone |
-| `eda/10_combine_link.py` | Combine → games, strengthened: all DL, vs. draft position, mediation |
+| `eda/08_speed_score.py` | Edge Speed Score: get-off + sustained speed, adjusted for down and distance |
+| `eda/09_figures.py` | All figures, each built to stand alone |
+| `eda/10_combine_link.py` | Combine → games: vs. draft position, mediation through game movement |
 | `eda/11_chips_and_film.py` | TE chip and stunt detection, robustness to play type, film charting list of fast vs. slow pairs |
 | `eda/report.md`, `eda/out/`, `eda/fig/` | Project notes, full tables, figures |
 | `Plans/` | Project plan (`plan.md`) and the outline PDF |

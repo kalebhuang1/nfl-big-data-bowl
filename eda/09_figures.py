@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import LinearSegmentedColormap
 
-from common import DEAD_AFTER, FIG, KEY, OUT, POCKET_DEPTH, POCKET_INSIDE, load, load_xp
+from common import DEAD_AFTER, FIG, KEY, OUT, POCKET_DEPTH, POCKET_INSIDE, load, load_xp, rush_sustained
 
 BLUE, ORANGE, AQUA, YELLOW = "#2a78d6", "#eb6834", "#1baf7a", "#eda100"
 INK, INK2, MUTED, GRID, SURF = "#0b0b0b", "#52514e", "#8a8984", "#e4e3df", "#fcfcfb"
@@ -234,20 +234,20 @@ frame(fig, "The Combine bend drills test a tighter turn than edge rushers make i
       "all DL who ran them, 2023–25. " + SAMPLE, "fig07_drills_vs_games.png")
 
 # --- fig08: Combine -> game scorecard -----------------------------------------------------------------------------
-R = pd.read_csv(OUT / "workaround_corrs.csv").set_index(["combine", "game"])
-rows = [("hoop:bend", "game_bend", "Hoop drill → game bend", ORANGE),
-        ("pass_rush_drill:bend", "game_bend", "Pass rush drill → game bend", ORANGE),
-        ("body_control:bend", "game_bend", "Body control drill → game bend", ORANGE),
-        ("composite:bend", "game_bend", "All 3 bend drills → game bend", ORANGE),
-        ("composite:bend", "game_turn_speed", "All 3 bend drills → speed through turn", ORANGE),
-        ("composite:bend", "peak_xp", "All 3 bend drills → expected pressure", ORANGE),
-        ("ten_yd_split_z", "game_bend", "10-yd split → game bend", BLUE),
-        ("ten_yd_split_z", "game_turn_speed", "10-yd split → speed through turn", BLUE),
+P8 = P.join(pd.read_csv(OUT / "speed_score.csv", index_col=0)[["score"]])
+rows = [("combine_bend", "game_bend", "Bend drills → game bend", ORANGE),
+        ("combine_bend", "getoff_adj", "Bend drills → game get-off", ORANGE),
+        ("combine_bend", "sustained_adj", "Bend drills → sustained speed", ORANGE),
+        ("combine_bend", "score", "Bend drills → Edge Speed Score", ORANGE),
+        ("combine_bend", "pressure_rate", "Bend drills → pressure rate", ORANGE),
         ("ten_yd_split_z", "getoff_adj", "10-yd split → game get-off", BLUE),
-        ("ten_yd_split_z", "peak_xp", "10-yd split → expected pressure", BLUE)]
-fig, ax = canvas(10, 6.4, top=0.80, bottom=0.17, gridspec_kw={"left": 0.33, "right": 0.84})
+        ("ten_yd_split_z", "sustained_adj", "10-yd split → sustained speed", BLUE),
+        ("ten_yd_split_z", "score", "10-yd split → Edge Speed Score", BLUE),
+        ("ten_yd_split_z", "pressure_rate", "10-yd split → pressure rate", BLUE)]
+fig, ax = canvas(10, 6.2, top=0.80, bottom=0.19, gridspec_kw={"left": 0.33, "right": 0.84})
 for i, (c, gname, label, color) in enumerate(rows[::-1]):
-    r, n = R.loc[(c, gname), ["r", "n"]]
+    d = P8[[c, gname]].dropna()
+    r, n = d[c].corr(d[gname]), len(d)
     z, se = np.arctanh(r), 1 / np.sqrt(n - 3)
     lo, hi = np.tanh(z - 1.96 * se), np.tanh(z + 1.96 * se)
     ax.plot([lo, hi], [i, i], color=color, lw=2.5, solid_capstyle="round", alpha=0.5)
@@ -257,21 +257,22 @@ for i, (c, gname, label, color) in enumerate(rows[::-1]):
 ax.axvline(0, color=INK2, lw=1)
 ax.set_yticks(range(len(rows)), [r[2] for r in rows[::-1]])
 ax.set_xlim(-0.8, 1.15)
+ax.set_ylim(-0.6, len(rows) - 0.1)
 ax.set_xticks([-0.6, -0.3, 0, 0.3, 0.6, 0.9])
 ax.set_xlabel("correlation across players (dot) with 95% confidence interval (bar)")
 ax.axhline(3.5, color=GRID, lw=1)
-ax.text(-0.78, 9.35, "Combine bend drills", color=ORANGE, weight="bold", fontsize=9.5)
-ax.text(-0.78, 3.15, "Straight-line burst", color=BLUE, weight="bold", fontsize=9.5)
+ax.text(-0.78, 8.45, "Combine bend drills", color=ORANGE, weight="bold", fontsize=9.5)
+ax.text(-0.78, 3.15, "10-yd split", color=BLUE, weight="bold", fontsize=9.5)
 ax.spines["left"].set_visible(False)
 ax.tick_params(axis="y", length=0)
-frame(fig, "The 10-yd split predicts game bend; the Combine bend drills don't",
-      "How well each Combine measure (left of the arrow) lines up with a game trait (right of the arrow) for the "
-      "same players. Bars that cross zero are not distinguishable from no relationship.",
-      "Game bend = sideways acceleration while turning toward the QB in the first 2 s. Drill bend = the same "
-      "measure inside each drill, standardized within draft year. 10-yd split: official time, signed so higher = "
-      "faster; only 21 of the 30 players have one. Game get-off is adjusted for down and distance. Players with 100+ "
-      "edge rushes. " + SAMPLE,
-      "fig08_combine_to_game.png")
+frame(fig, "The 10-yd split carries into games; the Combine bend drills don't",
+      "How well each Combine measure (left of the arrow) lines up with a game measure (right of the arrow) for the "
+      "same edge rushers. Bars that cross zero are not distinguishable from no relationship.",
+      "Bend drills = sideways acceleration while turning in the hoop, pass rush and body control drills, standardized "
+      "within draft year and averaged. Game bend = the same measure in the first 2 s of a rush. Get-off = speed 0.5 s "
+      "after the snap; sustained speed = average speed from 0.5 to 2.0 s; both adjusted for down and distance. "
+      "10-yd split: official time, signed so higher = faster; 21 of the 30 players have one. Players with 100+ edge "
+      "rushes. " + SAMPLE, "fig08_combine_to_game.png")
 
 # --- fig10: Edge Speed Score leaderboard -----------------------------------------------------------------------------------
 def leaderboard(L, bar_col, bar_label, bar_fmt, num_cols, title, subtitle, note, name, width=12, bar_w=12):
@@ -351,7 +352,7 @@ y0 = load("pass_rush_frames", KEY + ["y", "event"]).query(
 right = snap.play_direction.iat[0] == "right"
 u0 = {n: (y0[n] if right else 53.3 - y0[n]) for n in RUSH}          # + = toward the offense's left
 mid = np.mean(list(u0.values()))
-tl = S[S[T + "turn_speed"].notna()][T + "turn_speed"]
+SUS = rush_sustained().set_index(KEY).sustained_speed
 fig = plt.figure(figsize=(13, 8.6))
 gs = fig.add_gridspec(2, 2, width_ratios=[1.15, 1], top=0.83, bottom=0.14, left=0.06, right=0.98, hspace=0.45,
                       wspace=0.2)
@@ -369,9 +370,10 @@ for n, (name, color) in RUSH.items():
     for _, h in half[np.round(half.t * 10) % 10 == 0].iterrows():
         ax.annotate(f"{h.t:.0f} s", (h.u, h.d), xytext=(8 * toward_ball, 0), textcoords="offset points",
                     fontsize=8, color=INK2, va="center", ha="left" if toward_ball > 0 else "right")
-    pct = (tl < row[T + "turn_speed"]).mean()
-    rank = f"faster than {pct:.0%}" if pct >= 0.5 else f"slower than {1 - pct:.0%}"
-    lab = f"{name}\n{row[T + 'turn_speed']:.1f} yd/s through the turn\n({rank} of edge rushes)"
+    sus = SUS.loc[(GID, PID, n)]
+    pct = (SUS < sus).mean()
+    rank = f"faster than {min(pct, 0.99):.0%}" if pct >= 0.5 else f"slower than {min(1 - pct, 0.99):.0%}"
+    lab = f"{name}\n{sus:.1f} yd/s sustained speed\n({rank} of edge rushes)"
     ax.text(9.6 * -toward_ball, -1.0, lab, fontsize=8.5, color=color, weight="bold", va="top",
             ha="left" if toward_ball > 0 else "right")
     if n == 57140:
@@ -403,12 +405,12 @@ ax.grid(color=GRID, lw=0.5)
 ax.set_xlabel("yards across the field (view from behind the defense)")
 ax.set_ylabel("yards past the line of scrimmage")
 ax.set_title(f"Both paths, snap to Verse's pressure at {WIN:.1f} s (dots every 0.5 s)")
-a_s.axvspan(1.0, 2.0, color=GRID, alpha=0.6, lw=0)
-a_s.text(1.5, 0.4, "the arc", ha="center", fontsize=8.5, color=INK2)
+a_s.axvspan(0.5, 2.0, color=GRID, alpha=0.6, lw=0)
+a_s.text(1.25, 0.4, "sustained-speed window (0.5–2.0 s)", ha="center", fontsize=8.5, color=INK2)
 a_s.set_xlim(0, WIN + 0.75)
 a_s.set_ylim(0, 7.5)
 a_s.set_ylabel("speed (yd/s)")
-a_s.set_title("Speed: one keeps building through the arc, one stalls")
+a_s.set_title("Speed: one keeps building after the get-off, one stalls")
 a_s.grid(axis="y", color=GRID, lw=0.6)
 a_x.set_xlim(0, WIN + 0.75)
 a_x.set_ylim(0, None)
@@ -417,11 +419,11 @@ a_x.set_ylabel("expected pressure (%)")
 a_x.set_title("Expected pressure")
 a_x.grid(axis="y", color=GRID, lw=0.6)
 dn = {1: "1st", 2: "2nd", 3: "3rd", 4: "4th"}[int(snap.down.iat[0])]
-frame(fig, "Same snap, two edge rushers: the one who keeps his speed through the arc gets home",
+frame(fig, "Same snap, two edge rushers: the one who keeps his speed gets home",
       f"Rams vs Cardinals, 2024 Week 17, Q2 {snap.game_clock.iat[0].lstrip('0')}, {dn} & {snap.yards_to_go.iat[0]} "
       "(Kyler Murray, incomplete). Same dropback, protection and QB for both rushers. Left: their paths. Right: speed "
       "and expected pressure over time.",
-      XP_DEF + " Speed through the turn = average speed while turning toward the QB in the first 2.0 s. Young's chip "
+      XP_DEF + " Sustained speed = average speed from 0.5 to 2.0 s after the snap, shown unadjusted. Young's chip "
       "is from film (the TE isn't a tracked player). Verse's pressure flushes Murray out of the pocket; the ghost QB "
       "uses only pre-snap information and can't follow a scrambling QB, so the figure stops at the pressure. Picked from a shortlist of same-game fast vs slow rushes on "
       "clean dropbacks (eda/out/film_shortlist.csv) and checked on film.", "fig13_film_comparison.png")
@@ -482,30 +484,30 @@ frame(fig, "How everything relates: speed carries from the Combine sprint to pre
       "get-off + sustained speed. Get-off and sustained speed are adjusted for down and distance. Draft position = −log(overall pick). " + SAMPLE,
       "fig14_correlation_grid.png")
 
-# --- fig15: Edge Speed Score vs xP rise ------------------------------------------------------------------------------
-d = Q[["name", "score", "xp_rise", "rushes"]].assign(rise=100 * Q.xp_rise)
-r = d.score.corr(d.rise)
-b = np.polyfit(d.score, d.rise, 1)
+# --- fig15: Edge Speed Score vs pressure rate ------------------------------------------------------------------------
+d = Q[["name", "score", "pressure_rate", "rushes"]].assign(pr=100 * Q.pressure_rate)
+r = d.score.corr(d.pr)
+b = np.polyfit(d.score, d.pr, 1)
 fig, ax = canvas(10, 7, top=0.83, bottom=0.17)
 xs = np.linspace(d.score.min() - 2, d.score.max() + 2, 10)
 ax.plot(xs, np.polyval(b, xs), color=MUTED, lw=1.2, zorder=1)
-ax.scatter(d.score, d.rise, s=12 + d.rushes / 8, color=BLUE, alpha=0.85, edgecolor=SURF, lw=1.5, zorder=3)
-# label the top and bottom of the score, plus the players furthest off the line
-d["resid"] = d.rise - np.polyval(b, d.score)
-lab = pd.concat([d.nlargest(5, "score"), d.nsmallest(2, "score"), d.nlargest(2, "resid"), d.nsmallest(2, "resid"),
-                 d[d.name.isin(["Jared Verse", "Byron Young"])]])          # the fig13 pair
-OFF = {"YaYa Diaby": (-8, 6), "Jack Sawyer": (-8, 4), "Braden Fiske": (-8, -3), "Javontae Jean-Baptiste": (-8, -3),
-       "Byron Young": (-10, 4), "Jared Verse": (8, -9)}
+ax.scatter(d.score, d.pr, s=12 + d.rushes / 8, color=BLUE, alpha=0.85, edgecolor=SURF, lw=1.5, zorder=3)
+# label the top and bottom of the score, the players furthest off the line, and Verse (fig13)
+d["resid"] = d.pr - np.polyval(b, d.score)
+lab = pd.concat([d.nlargest(4, "score"), d.nsmallest(2, "score"), d.nlargest(2, "resid"), d.nsmallest(2, "resid"),
+                 d[d.name.eq("Jared Verse")]])
+OFF = {"Cedric Johnson": (-8, -3)}
 for _, row in lab[~lab.index.duplicated()].iterrows():
     dx, dy = OFF.get(row["name"], (8, -3))
-    ax.annotate(row["name"], (row.score, row.rise), xytext=(dx, dy), textcoords="offset points", fontsize=8.5,
+    ax.annotate(row["name"], (row.score, row.pr), xytext=(dx, dy), textcoords="offset points", fontsize=8.5,
                 color=INK2, ha="right" if dx < 0 else "left")
 ax.axvline(50, color=GRID, lw=1, zorder=0)
 ax.set_xlim(18, 83)
 ax.set_xlabel("Edge Speed Score (get-off + sustained speed, adjusted for down and distance; 50 = average, 10 = 1 SD)")
-ax.set_ylabel("xP rise: biggest 1-second climb in expected pressure (pts)")
+ax.set_ylabel("pressure rate (% of rushes that end in pressure)")
 ax.grid(color=GRID, lw=0.6)
-frame(fig, "Rushers who move faster make the pocket dangerous faster",
-      f"Each dot is one edge rusher (size = number of rushes). The Edge Speed Score uses only how he moves; xP rise "
-      f"measures how quickly he threatens the QB. r = {r:.2f} across {len(d)} players (Spearman {rx:.2f}).",
-      RISE_DEF + "Players with 100+ edge rushes. " + XP_DEF + " " + SAMPLE, "fig15_speed_score_vs_xp_rise.png")
+frame(fig, "Faster edge rushers get more pressure",
+      f"Each dot is one edge rusher (size = number of rushes). The score uses only how fast he moves early in the "
+      f"rush; pressure is the NFL's own label. r = {r:.2f} across {len(d)} players.",
+      "Pressure rate = share of his pass rushes the NFL charts as a pressure. Small dots have fewer rushes, so their "
+      "pressure rates are noisier. Players with 100+ edge rushes. " + SAMPLE, "fig15_speed_score_vs_pressure.png")

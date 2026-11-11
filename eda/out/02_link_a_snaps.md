@@ -126,3 +126,15 @@ Spearman correlations among snap features (alive at 2.0 s):
 | L2.0_turn_speed  |        0.22 |            -0.25 |            0.27 |              -0.52 |              1.00 |         -0.53 |
 | L2.0_dist_p      |       -0.64 |             0.70 |           -0.22 |               0.39 |             -0.53 |          1.00 |
 
+
+## E. Sustained speed (T = 2.0 s)
+
+Same model as B. Turn speed exists only on rushes where the rusher reached the corner; sustained speed uses every rush alive at 2.0 s.
+
+| feature                                       |   snaps |   pressure |     r |   r_within |   AUC |   pp_per_SD | pp_95        |     p |
+|:----------------------------------------------|--------:|-----------:|------:|-----------:|------:|------------:|:-------------|------:|
+| sustained speed (0.5-2.0 s), every rush       |   11211 |      0.133 | 0.143 |      0.131 | 0.624 |       5.333 | +4.4 to +6.2 | 0.000 |
+| sustained speed, rushes with no turn by 2.0 s |    6150 |      0.102 | 0.100 |      0.095 | 0.593 |       3.777 | +2.8 to +4.8 | 0.000 |
+| get-off (speed at 0.5 s), every rush          |   11213 |      0.133 | 0.088 |      0.071 | 0.572 |       2.463 | +1.9 to +3.0 | 0.000 |
+| turn speed, rushes with a turn only           |    5061 |      0.171 | 0.102 |      0.092 | 0.579 |       3.501 | +2.4 to +4.6 | 0.000 |
+

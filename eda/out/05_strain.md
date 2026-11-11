@@ -24,32 +24,30 @@ Player-level STRAIN below uses: **smoothed 0.5 s, 1-yd floor**.
 
 30 DE/OLB with 100+ rushes; rushes in game order, split in half. For reference, the STRAIN paper (QB tracked) reports r = 0.63 with pressure rate, 0.85 early-vs-later stability, and 0.32 for early STRAIN → later pressure rate (vs 0.10 for pressure rate itself).
 
-|                                       |   repeatability (odd vs even rushes) |   same metric, early vs later |   early metric → LATER pressure rate |   r with pressure rate (same rushes) |
-|:--------------------------------------|-------------------------------------:|------------------------------:|-------------------------------------:|-------------------------------------:|
-| pressure rate (actual)                |                                 0.77 |                          0.34 |                                 0.34 |                               nan    |
-| STRAIN, fixed spot                    |                                 0.94 |                          0.73 |                                 0.36 |                                 0.60 |
-| STRAIN, ghost QB                      |                                 0.94 |                          0.69 |                                 0.48 |                                 0.72 |
-| peak xP, fixed spot                   |                                 0.97 |                          0.78 |                                 0.27 |                                 0.58 |
-| peak xP, ghost QB                     |                                 0.96 |                          0.78 |                                 0.30 |                                 0.62 |
-| peak xP + STRAIN features             |                                 0.95 |                          0.77 |                                 0.34 |                                 0.65 |
-| xP rise (official xP)                 |                                 0.96 |                          0.77 |                                 0.32 |                                 0.63 |
-| Rush Threat Score (STRAIN + xP blend) |                                 0.95 |                          0.75 |                                 0.44 |                                 0.72 |
-| Edge Speed Score                      |                                 0.95 |                          0.79 |                                 0.33 |                                 0.56 |
+|                           |   repeatability (odd vs even rushes) |   same metric, early vs later |   early metric → LATER pressure rate |   r with pressure rate (same rushes) |
+|:--------------------------|-------------------------------------:|------------------------------:|-------------------------------------:|-------------------------------------:|
+| pressure rate (actual)    |                                 0.77 |                          0.34 |                                 0.34 |                               nan    |
+| STRAIN, fixed spot        |                                 0.94 |                          0.73 |                                 0.36 |                                 0.60 |
+| STRAIN, ghost QB          |                                 0.94 |                          0.69 |                                 0.48 |                                 0.72 |
+| peak xP, fixed spot       |                                 0.97 |                          0.78 |                                 0.27 |                                 0.58 |
+| peak xP, ghost QB         |                                 0.96 |                          0.78 |                                 0.30 |                                 0.62 |
+| peak xP + STRAIN features |                                 0.95 |                          0.77 |                                 0.34 |                                 0.65 |
+| xP rise (official xP)     |                                 0.96 |                          0.77 |                                 0.32 |                                 0.63 |
+| Edge Speed Score          |                                 0.95 |                          0.79 |                                 0.33 |                                 0.56 |
 
 
 ## 2b. Player level: one season → the next season
 
 28 season-to-season pairs from 18 DE/OLB with 50+ rushes in both seasons (a player can appear twice, so the pairs are not fully independent).
 
-|                                       |   same metric, early vs later |   early metric → LATER pressure rate |
-|:--------------------------------------|------------------------------:|-------------------------------------:|
-| pressure rate (actual)                |                          0.39 |                                 0.39 |
-| STRAIN, fixed spot                    |                          0.60 |                                 0.64 |
-| STRAIN, ghost QB                      |                          0.62 |                                 0.58 |
-| peak xP, fixed spot                   |                          0.74 |                                 0.78 |
-| peak xP, ghost QB                     |                          0.73 |                                 0.76 |
-| peak xP + STRAIN features             |                          0.74 |                                 0.74 |
-| xP rise (official xP)                 |                          0.74 |                                 0.75 |
-| Rush Threat Score (STRAIN + xP blend) |                          0.73 |                                 0.73 |
-| Edge Speed Score                      |                          0.64 |                                 0.41 |
+|                           |   same metric, early vs later |   early metric → LATER pressure rate |
+|:--------------------------|------------------------------:|-------------------------------------:|
+| pressure rate (actual)    |                          0.39 |                                 0.39 |
+| STRAIN, fixed spot        |                          0.60 |                                 0.64 |
+| STRAIN, ghost QB          |                          0.62 |                                 0.58 |
+| peak xP, fixed spot       |                          0.74 |                                 0.78 |
+| peak xP, ghost QB         |                          0.73 |                                 0.76 |
+| peak xP + STRAIN features |                          0.74 |                                 0.74 |
+| xP rise (official xP)     |                          0.74 |                                 0.75 |
+| Edge Speed Score          |                          0.64 |                                 0.41 |
 

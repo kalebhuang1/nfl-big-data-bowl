@@ -73,7 +73,7 @@ METRICS = {"pressure rate (actual)": "pressure", "STRAIN, fixed spot": "strain_f
            "STRAIN, ghost QB": "strain_ghost", "peak xP, fixed spot": "peak_xp_fixed",
            "peak xP, ghost QB": "peak_xp_ghost", "peak xP + STRAIN features": "peak_xp_synth",
            "xP rise (official xP)": "xp_rise",
-           "Rush Threat Score (STRAIN + xP blend)": "blend", "Edge Speed Score": "speed_score"}
+           "Edge Speed Score": "speed_score"}
 
 
 def player(d: pd.DataFrame) -> pd.DataFrame:
@@ -90,7 +90,6 @@ def player(d: pd.DataFrame) -> pd.DataFrame:
         a[k] = a[f"{k}_sum"] / a.n
     z = lambda v: (v - v.mean()) / v.std()
     a["speed_score"] = 50 + 10 * z((z(a.getoff) + z(a.sustain)) / 2)
-    a["blend"] = 50 + 10 * z((z(a.strain_ghost) + z(a.peak_xp_synth)) / 2)     # Rush Threat Score
     return a
 
 
@@ -128,7 +127,7 @@ season_tbl = table(early, late, None)
 # saved for the explainer figures and the leaderboard (09)
 F[KEY + ["t", "dist_g", "closing_ghost", f"strain|ghost|{MAIN}"]].rename(
     columns={f"strain|ghost|{MAIN}": "strain"}).to_parquet(CACHE / "eda_strain_frames.parquet")
-player(Q)[["strain_ghost", "peak_xp_synth", "xp_rise", "blend", "pressure"]].to_parquet(CACHE / "eda_strain_players.parquet")
+player(Q)[["strain_ghost", "peak_xp_synth", "xp_rise", "pressure"]].to_parquet(CACHE / "eda_strain_players.parquet")
 pd.concat({"halves": halves_tbl, "seasons": season_tbl}).to_parquet(CACHE / "eda_strain_tables.parquet")
 
 lines = ["# STRAIN vs. expected pressure vs. Edge Speed Score\n",

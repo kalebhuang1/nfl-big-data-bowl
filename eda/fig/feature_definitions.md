@@ -61,7 +61,7 @@ noise.
 ## Threat to the QB
 
 ### Pressure
-The NFL's label for whether the rusher generated pressure (`time_to_pressure` is not missing). It's computed with the
+The headline outcome. The NFL's label for whether the rusher generated pressure (`time_to_pressure` is not missing). It's computed with the
 real QB location. Player level: pressure rate = share of his rushes with pressure.
 
 ### Ghost QB
@@ -83,7 +83,8 @@ Player measures built on the ghost QB (peak xP, xP rise, STRAIN) use only the fi
 QB has often moved by then. `common.DEAD_AFTER`.
 
 ### xP rise
-Our main threat measure: how quickly he makes the pocket dangerous. On each rush, take the largest gain in xP over any
+How quickly he makes the pocket dangerous. Supporting evidence only: it comes from our own model, so pressure rate is
+the headline outcome. On each rush, take the largest gain in xP over any
 1.0 s window in the first 3 s (xP before 0.5 s counts as 0). Player level: average across rushes, shown in percentage
 points. Column: `xp_rise` (`common.rush_xp`).
 
@@ -130,5 +131,5 @@ same way. `combine_arc_speed` averages the drills. Exploratory only.
 | Turn tightness | 90th percentile of curvature on turning frames. | `L2.0_tight_kappa` |
 | Landmark design | Measure features only up to T (1.5, 2.0 or 2.5 s), on rushes still alive at T, so features come before the outcome. | `L{T}_*` |
 
-**Retired:** Rush Threat Score (average of z(STRAIN) and z(peak xP)). It correlated 0.96 with both. It's still computed
-in `05_strain.py` but isn't used in the figures.
+**Retired:** Rush Threat Score (average of z(STRAIN) and z(peak xP)). It correlated 0.96 with both and has been removed
+from the code.
