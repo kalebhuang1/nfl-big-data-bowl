@@ -18,3 +18,7 @@ venv/
 .DS_Store
 .vscode/
 .idea/
+
+# Layout-check stills written next to the rush videos
+eda/fig/video_*_mid.png
+eda/fig/video_*_end.png

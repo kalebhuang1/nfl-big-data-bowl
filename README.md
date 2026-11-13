@@ -22,6 +22,7 @@ pressure? Full outline: [`Plans/outline_2026-10-16.pdf`](Plans/outline_2026-10-1
 | `eda/09_figures.py` | All figures, each built to stand alone |
 | `eda/10_combine_link.py` | Combine → games: vs. draft position, mediation through game movement |
 | `eda/11_chips_and_film.py` | TE chip and stunt detection, robustness to play type, film charting list of fast vs. slow pairs |
+| `eda/12_rush_video.py` | Animated single-rush clips (path with speed, acceleration and xP), alone or two rushes on one clock |
 | `eda/report.md`, `eda/out/`, `eda/fig/` | Project notes, full tables, figures |
 | `Plans/` | Project plan (`plan.md`) and the outline PDF |
 | `Literature/Examples/` | Past Big Data Bowl winners and the STRAIN paper |
